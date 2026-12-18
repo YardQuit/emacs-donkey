@@ -8,11 +8,11 @@
 ;; Assisted-by: Claude:claude-sonnet-5
 ;; Assisted-by: Claude:claude-fable-5
 ;; Assisted-by: Claude:claude-fable-5-1
-;; URL: https://github.com/yardquit/donkey
+;; URL: https://github.com/yardquit/emacs-donkey
 ;; Version: 1.18.0
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: convenience
-;; Homepage: https://github.com/yardquit/donkey
+;; Homepage: https://github.com/yardquit/emacs-donkey
 
 ;; This file is not part of GNU Emacs.
 ;; This program is free software; you can redistribute it and/or modify

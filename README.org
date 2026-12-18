@@ -122,7 +122,7 @@ DONKEY is one file with no dependencies beyond Emacs 29.1.
 
 #+begin_src sh
 
-  git clone https://github.com/yardquit/donkey ~/src/donkey
+  git clone https://github.com/yardquit/emacs-donkey ~/src/donkey
 
 #+end_src
 
