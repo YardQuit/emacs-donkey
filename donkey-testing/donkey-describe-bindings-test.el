@@ -1830,14 +1830,14 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
                     "----> total := price * rate"))))
     (donkey-tutor-test--live
      (donkey-tutor-test--goline "----> total = price + tax")
-     (donkey-tutor-test--split (car case) (concat "v j j g l f " (cadr case)))
+     (donkey-tutor-test--split (car case) (concat "v j j g l s " (cadr case)))
      (should (equal (donkey-tutor-test--lines "----> total" 3) (nth 2 case))))))
 
 (ert-deftest donkey-tutor-lesson-14-deletes-every-label ()
   "The DRAFT exercise takes the label off all three lines, and the kill ring holds one copy."
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> DRAFT: open the window")
-   (donkey-tutor-test--split "DRAFT: " "v j j g l f d")
+   (donkey-tutor-test--split "DRAFT: " "v j j g l s d")
    (should (equal (donkey-tutor-test--lines "----> open the window" 3)
                   '("----> open the window" "----> close the door"
                     "----> feed the cat")))
@@ -1847,7 +1847,7 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
   "The apple exercise: a wrap leaves the split standing, pairs nest and come off."
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> apple pie")
-   (donkey-tutor-test--split "apple" "v j j g l f (")
+   (donkey-tutor-test--split "apple" "v j j g l s (")
    (should (equal (donkey-tutor-test--lines "----> (apple) pie" 1)
                   '("----> (apple) pie")))
    (should (eq donkey--split-phase 'select))
@@ -1861,7 +1861,7 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
                     "----> (apples) tree"))))
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> apple pie")
-   (donkey-tutor-test--split "apple" "v j j g l f w \"")
+   (donkey-tutor-test--split "apple" "v j j g l s w \"")
    (should (equal (donkey-tutor-test--lines "----> \"apple\" pie" 1)
                   '("----> \"apple\" pie")))))
 
@@ -1869,7 +1869,7 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
   "The $ exercise puts a semicolon at every line end, ragged edge and all."
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> int a = 1")
-   (donkey-tutor-test--split "$" "v j j g l f a ; C-g")
+   (donkey-tutor-test--split "$" "v j j g l s a ; C-g")
    (should (equal (donkey-tutor-test--lines "----> int a = 1" 3)
                   '("----> int a = 1;" "----> long bb = 22;"
                     "----> char ccc = 333;")))))
@@ -1878,7 +1878,7 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
   "With nothing selected, the date exercise changes only the cursor's line."
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> 2026/09/24")
-   (donkey-tutor-test--split "/" "f c - C-g")
+   (donkey-tutor-test--split "/" "s c - C-g")
    (should (equal (donkey-tutor-test--lines "----> 2026-09-24" 2)
                   '("----> 2026-09-24" "----> 2026/09/25")))))
 
@@ -1886,7 +1886,7 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
   "The keep exercise changes the banked lines alone, and spends the bank."
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> keep: red")
-   (donkey-tutor-test--split ":" "m l j j m l f c SPC = C-g")
+   (donkey-tutor-test--split ":" "m l j j m l s c SPC = C-g")
    (should (equal (donkey-tutor-test--lines "----> keep = red" 4)
                   '("----> keep = red" "----> skip: green" "----> keep = blue"
                     "----> skip: yellow")))
@@ -1901,7 +1901,7 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
    (search-forward "pear")
    (search-forward "pear")
    (goto-char (match-beginning 0))
-   (donkey-tutor-test--split "pear" "v g l f c f i g C-g")
+   (donkey-tutor-test--split "pear" "v g l s c f i g C-g")
    (should (equal (donkey-tutor-test--lines "----> fig, apple, fig" 3)
                   '("----> fig, apple, fig" "----> pear, apple, pear"
                     "----> pear, apple, fig")))))
@@ -1910,20 +1910,20 @@ The regexp is typed into the minibuffer in the lesson; batch has none."
   "The todo exercise marks all three lines; Todo holds only its own."
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> TODO fix the door")
-   (donkey-tutor-test--split "todo" "v j j g l f i [ x ] SPC C-g")
+   (donkey-tutor-test--split "todo" "v j j g l s i [ x ] SPC C-g")
    (should (equal (donkey-tutor-test--lines "----> [x] TODO fix the door" 3)
                   '("----> [x] TODO fix the door" "----> [x] Todo paint the fence"
                     "----> [x] todo wash the car")))
    (donkey-tutor-test--keys "u")
    (donkey-tutor-test--goline "----> TODO fix the door")
-   (donkey-tutor-test--split "Todo" "v j j g l f")
+   (donkey-tutor-test--split "Todo" "v j j g l s")
    (should (= (length donkey--split-places) 1))))
 
 (ert-deftest donkey-tutor-lesson-15-wraps-numbers-of-every-length ()
   "The item exercise wraps each number, whatever its length, then types after each."
   (donkey-tutor-test--live
    (donkey-tutor-test--goline "----> item 7")
-   (donkey-tutor-test--split "[0-9]+" "v j j g l f ( a SPC p c s C-g")
+   (donkey-tutor-test--split "[0-9]+" "v j j g l s ( a SPC p c s C-g")
    (should (equal (donkey-tutor-test--lines "----> item (7 pcs)" 3)
                   '("----> item (7 pcs)" "----> item (42 pcs)"
                     "----> item (365 pcs)")))))
@@ -3396,25 +3396,20 @@ captured defaults, and in the way of the next test."
 (ert-deftest donkey-a-key-the-floor-answers-can-still-become-a-prefix ()
   "A reader can hang a sequence on a key Normal state does not bind.
 
-The floor answers `s' with `undefined', and a binding in the map
-itself shadows an inherited one -- so `keymap-set' makes `s' a prefix
-as it always did.  With the `undefined' in the map instead, `s d'
-signals \"Key sequence s d starts with non-prefix key s\" and takes
-the rest of the reader's init file down with it.
-
-Measured against a real configuration rather than imagined: `r s',
-`s s', `s d' and four sequences under `z' are what one reader has, and
-`s' is the only one of the three that DONKEY had not already made a
-prefix of its own."
-  (should (eq (lookup-key donkey-normal-mode-map "s") 'undefined))
+The floor answers `e' with `undefined', and a binding in the map
+itself shadows an inherited one, so `keymap-set' makes `e' a prefix.
+With the `undefined' in the map instead, `e d' signals \"Key sequence
+e d starts with non-prefix key e\" and takes the rest of the reader's
+init file down with it."
+  (should (eq (lookup-key donkey-normal-mode-map "e") 'undefined))
   (unwind-protect
       (progn
-        (keymap-set donkey-normal-mode-map "s d" #'ignore)
-        (should (keymapp (keymap-lookup donkey-normal-mode-map "s")))
-        (should (eq (keymap-lookup donkey-normal-mode-map "s d") #'ignore)))
-    (keymap-unset donkey-normal-mode-map "s" t))
+        (keymap-set donkey-normal-mode-map "e d" #'ignore)
+        (should (keymapp (keymap-lookup donkey-normal-mode-map "e")))
+        (should (eq (keymap-lookup donkey-normal-mode-map "e d") #'ignore)))
+    (keymap-unset donkey-normal-mode-map "e" t))
   ;; and the floor answers it again once the sequence is gone
-  (should (eq (lookup-key donkey-normal-mode-map "s") 'undefined)))
+  (should (eq (lookup-key donkey-normal-mode-map "e") 'undefined)))
 
 (defvar donkey-backstop-test--ran nil
   "The keys `donkey-backstop-test-mode' ran its own command for.")

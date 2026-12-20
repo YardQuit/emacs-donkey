@@ -34,7 +34,7 @@ split can be driven by real keys without a minibuffer."
 (ert-deftest donkey-split-holds-every-match-and-changes-nothing ()
   "The split selects: the buffer is untouched until a verb is pressed."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-hold*" "a foo b\nc foo d\n" "v G f"
+    (donkey-split-test--keys "*split-hold*" "a foo b\nc foo d\n" "v G s"
       (should (equal (buffer-string) "a foo b\nc foo d\n"))
       (should (eq donkey--split-phase 'select))
       (should (= (length donkey--split-places) 2)))))
@@ -42,7 +42,7 @@ split can be driven by real keys without a minibuffer."
 (ert-deftest donkey-split-holds-matches-that-differ ()
   "A regexp matching different text at each place still makes a split."
   (donkey-split-test--on "^[a-z]+"
-    (donkey-split-test--keys "*split-differ*" "alpha 1\nbeta 2\n" "v G f a X C-g"
+    (donkey-split-test--keys "*split-differ*" "alpha 1\nbeta 2\n" "v G s a X C-g"
       (should (equal (buffer-string) "alphaX 1\nbetaX 2\n")))))
 
 (ert-deftest donkey-split-types-only-at-the-edges-of-matches-that-differ ()
@@ -54,7 +54,7 @@ split can be driven by real keys without a minibuffer."
                   ("( ["     "id=([1]);\nid=([22]);\nid=([333]);\n")))
     (donkey-split-test--on "[0-9]+"
       (donkey-split-test--keys "*split-edges*" "id=1;\nid=22;\nid=333;\n"
-          (concat "v G f " (car case))
+          (concat "v G s " (car case))
         (should (equal (list (car case) (buffer-string))
                        (list (car case) (cadr case))))))))
 
@@ -62,13 +62,13 @@ split can be driven by real keys without a minibuffer."
   "Where the matches agree the place is the whole match, so an edit inside it is copied."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-inside*" "a foo b\nc foo d\n"
-        "v G f i X <right> Y C-g"
+        "v G s i X <right> Y C-g"
       (should (equal (buffer-string) "a XfYoo b\nc XfYoo d\n")))))
 
 (ert-deftest donkey-split-leaving-the-edge-of-matches-that-differ-ends-it ()
   "Where the matches differ, moving into one ends the split."
   (donkey-split-test--on "fo."
-    (donkey-split-test--keys "*split-leave-edge*" "foo fox\n" "f i X <right>"
+    (donkey-split-test--keys "*split-leave-edge*" "foo fox\n" "s i X <right>"
       (should (null donkey--split-phase))
       (should (equal (buffer-string) "Xfoo Xfox\n")))))
 
@@ -77,10 +77,10 @@ split can be driven by real keys without a minibuffer."
   (dolist (keys '("c N C-g" "d"))
     (donkey-split-test--on "[0-9]+"
       (donkey-split-test--keys "*split-kill-differ*" "id=1;\nid=22;\nid=333;\n"
-          (concat "v G f " keys)
+          (concat "v G s " keys)
         (should (equal (list keys kill-ring) (list keys '("1\n22\n333")))))))
   (donkey-split-test--on ".+\n"
-    (donkey-split-test--keys "*split-kill-differ*" "a1\n\nb2\n" "v G f d"
+    (donkey-split-test--keys "*split-kill-differ*" "a1\n\nb2\n" "v G s d"
       (should (equal kill-ring '("a1\n\nb2\n"))))))
 
 (ert-deftest donkey-split-ignores-case-without-a-capital ()
@@ -91,7 +91,7 @@ split can be driven by real keys without a minibuffer."
           (search-upper-case (nth 2 case)))
       (donkey-split-test--on (car case)
         (donkey-split-test--keys "*split-case*" "Todo one\ntodo two\nTODO three\n"
-            "v G f"
+            "v G s"
           (should (equal (list case (length donkey--split-places))
                          (list case (nth 3 case)))))))))
 
@@ -108,7 +108,7 @@ split can be driven by real keys without a minibuffer."
 (ert-deftest donkey-split-types-at-the-edge-of-read-only-matches-that-differ ()
   "Where the matches differ only their edges are written, so read-only text in one is no obstacle."
   (donkey-split-test--on "[0-9]+"
-    (donkey-split-test--keys "*split-ro-differ*" "id=1;\nid=22;\nid=333;\n" "v G f"
+    (donkey-split-test--keys "*split-ro-differ*" "id=1;\nid=22;\nid=333;\n" "v G s"
       (save-excursion
         (goto-char (point-max))
         (search-backward "333")
@@ -122,7 +122,7 @@ split can be driven by real keys without a minibuffer."
 (ert-deftest donkey-split-says-nothing-matched-when-nothing-does ()
   "A regexp with no match leaves no split and says so."
   (donkey-split-test--on "zzz"
-    (donkey-split-test--keys "*split-none*" "a foo b\n" "v G f"
+    (donkey-split-test--keys "*split-none*" "a foo b\n" "v G s"
       (should (null donkey--split-places))
       (should (string-match-p "Nothing matched" donkey-test-keys--said)))))
 
@@ -133,25 +133,25 @@ split can be driven by real keys without a minibuffer."
 (ert-deftest donkey-split-i-types-before-every-place ()
   "`i' puts point at each place's start, as `donkey-insert-here' does."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-i*" "a foo b\nc foo d\n" "v G f i X"
+    (donkey-split-test--keys "*split-i*" "a foo b\nc foo d\n" "v G s i X"
       (should (equal (buffer-string) "a Xfoo b\nc Xfoo d\n")))))
 
 (ert-deftest donkey-split-a-types-after-every-place ()
   "`a' puts point at each place's end, as `donkey-insert-after' does."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-a*" "a foo b\nc foo d\n" "v G f a X"
+    (donkey-split-test--keys "*split-a*" "a foo b\nc foo d\n" "v G s a X"
       (should (equal (buffer-string) "a fooX b\nc fooX d\n")))))
 
 (ert-deftest donkey-split-c-empties-every-place-before-typing ()
   "`c' clears the places, then what is typed appears at all of them."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-c*" "a foo b\nc foo d\n" "v G f c X"
+    (donkey-split-test--keys "*split-c*" "a foo b\nc foo d\n" "v G s c X"
       (should (equal (buffer-string) "a X b\nc X d\n")))))
 
 (ert-deftest donkey-split-d-deletes-every-place-and-ends-the-split ()
   "`d' removes what the places hold and leaves no split behind."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-d*" "a foo b\nc foo d\n" "v G f d"
+    (donkey-split-test--keys "*split-d*" "a foo b\nc foo d\n" "v G s d"
       (should (equal (buffer-string) "a  b\nc  d\n"))
       (should (null donkey--split-places))
       (should-not (memq #'donkey--split-flush kill-buffer-hook)))))
@@ -160,14 +160,14 @@ split can be driven by real keys without a minibuffer."
   "What a split replaces reaches the kill ring once, since the places agree."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-kill*" "a foo b\nc foo d\ne foo f\n"
-        "v G f d"
+        "v G s d"
       (should (equal (car kill-ring) "foo"))
       (should (= (length kill-ring) 1)))))
 
 (ert-deftest donkey-split-i-saves-nothing-because-it-removes-nothing ()
   "`i' keeps what the places hold, so the kill ring is untouched."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-i-kill*" "a foo b\nc foo d\n" "v G f i X"
+    (donkey-split-test--keys "*split-i-kill*" "a foo b\nc foo d\n" "v G s i X"
       (should (null kill-ring)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -177,20 +177,20 @@ split can be driven by real keys without a minibuffer."
 (ert-deftest donkey-split-a-delimiter-wraps-every-place-on-its-own-key ()
   "A delimiter pressed in Split mode wraps all the places at once."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-wrap*" "a foo b\nc foo d\n" "v G f ("
+    (donkey-split-test--keys "*split-wrap*" "a foo b\nc foo d\n" "v G s ("
       (should (equal (buffer-string) "a (foo) b\nc (foo) d\n")))))
 
 (ert-deftest donkey-split-the-closing-half-wraps-the-same-as-the-opening ()
   "Either half of a pair names it, as `donkey-wrap-region' allows."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-wrap-close*" "a foo b\nc foo d\n"
-        "v G f )"
+        "v G s )"
       (should (equal (buffer-string) "a (foo) b\nc (foo) d\n")))))
 
 (ert-deftest donkey-split-wrapping-twice-in-one-pair-takes-it-off ()
   "The second press unwraps, the way `donkey-wrap-region' toggles."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-unwrap*" "a foo b\nc foo d\n" "v G f ( ("
+    (donkey-split-test--keys "*split-unwrap*" "a foo b\nc foo d\n" "v G s ( ("
       (should (equal (buffer-string) "a foo b\nc foo d\n")))))
 
 (ert-deftest donkey-split-refuses-to-take-off-a-delimiter-two-places-share ()
@@ -198,7 +198,7 @@ split can be driven by real keys without a minibuffer."
   (dolist (case '(("[ab]" "\"a\"b\"\n" "\"")
                   ("[a-z]+" "\"foo\"bar\"\n\"baz\"\n" "\"")))
     (donkey-split-test--on (car case)
-      (donkey-split-test--keys "*split-unwrap-shared*" (cadr case) "v G f"
+      (donkey-split-test--keys "*split-unwrap-shared*" (cadr case) "v G s"
         (should (equal (should-error (execute-kbd-macro (kbd (nth 2 case)))
                                      :type 'user-error)
                        '(user-error "Places share a delimiter")))
@@ -209,23 +209,23 @@ split can be driven by real keys without a minibuffer."
   "Wrapping does not end the split: another pair nests, and a verb follows."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-wrap-then*" "a foo b\nc foo d\n"
-        "v G f ( [ a X"
+        "v G s ( [ a X"
       (should (equal (buffer-string) "a ([fooX]) b\nc ([fooX]) d\n")))))
 
 (ert-deftest donkey-split-wraps-an-empty-place-opener-first ()
   "A zero-width place takes its pair the right way round, and gives it back."
   (donkey-split-test--on "$"
-    (donkey-split-test--keys "*split-wrap-empty*" "a\nbb\n" "v G f ("
+    (donkey-split-test--keys "*split-wrap-empty*" "a\nbb\n" "v G s ("
       (should (equal (buffer-string) "a()\nbb()\n"))
       (should (equal (mapcar (lambda (place)
                                (cons (overlay-start place) (overlay-end place)))
                              donkey--split-places)
                      '((3 . 3) (8 . 8))))))
   (donkey-split-test--on "$"
-    (donkey-split-test--keys "*split-wrap-empty-off*" "a\nbb\n" "v G f ( ("
+    (donkey-split-test--keys "*split-wrap-empty-off*" "a\nbb\n" "v G s ( ("
       (should (equal (buffer-string) "a\nbb\n"))))
   (donkey-split-test--on "^"
-    (donkey-split-test--keys "*split-wrap-empty-then*" "a\nbb\n" "v G f [ a X"
+    (donkey-split-test--keys "*split-wrap-empty-then*" "a\nbb\n" "v G s [ a X"
       (should (equal (buffer-string) "[X]a\n[X]bb\n")))))
 
 (ert-deftest donkey-split-an-escaped-delimiter-beside-a-place-is-not-its-pair ()
@@ -233,10 +233,10 @@ split can be driven by real keys without a minibuffer."
 
 The wrap key over the same text in Normal state is the control."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-wrap-escaped*" "a \\\"foo\" b" "f \""
+    (donkey-split-test--keys "*split-wrap-escaped*" "a \\\"foo\" b" "s \""
       (should (equal (buffer-string) "a \\\"\"foo\"\" b"))))
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-wrap-escaped-w*" "a \\\"foo\" b" "f w \""
+    (donkey-split-test--keys "*split-wrap-escaped-w*" "a \\\"foo\" b" "s w \""
       (should (equal (buffer-string) "a \\\"\"foo\"\" b"))))
   (donkey-split-test--keys "*split-wrap-escaped-normal*" "a \\\"foo\" b"
       "l l l l v l l \""
@@ -257,7 +257,7 @@ the wrap keys, which never claim such a row, read it."
            (append (car case) donkey-mark-pair-delimiters)))
       (donkey-split-test--on "foo"
         (donkey-split-test--keys "*split-wrap-table*" "a foo b"
-            (concat "f w " (nth 1 case))
+            (concat "s w " (nth 1 case))
           (should (equal (buffer-string) (nth 2 case)))))
       (when (nth 3 case)
         (donkey-split-test--keys "*split-wrap-table-normal*" "a foo b"
@@ -271,21 +271,21 @@ the wrap keys, which never claim such a row, read it."
 (ert-deftest donkey-split-with-no-selection-searches-this-line-only ()
   "No selection is the current line, so the whole buffer is never fallen into."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-line*" "a foo b\nc foo d\n" "f a X"
+    (donkey-split-test--keys "*split-line*" "a foo b\nc foo d\n" "s a X"
       (should (equal (buffer-string) "a fooX b\nc foo d\n")))))
 
 (ert-deftest donkey-split-searches-only-inside-a-rectangle ()
   "A rectangle searches the block, not the rows it covers."
   (donkey-split-test--on "zz"
     (donkey-split-test--keys "*split-rect*" "ab foo zz\ncd foo zz\n"
-        "m v j l l l l l l f"
+        "m v j l l l l l l s"
       (should (null donkey--split-places)))))
 
 (ert-deftest donkey-split-with-a-count-searches-each-rows-whole-line ()
   "A prefix argument widens a rectangle to the rows it covers."
   (donkey-split-test--on "zz"
     (donkey-split-test--keys "*split-rect-wide*" "ab foo zz\ncd foo zz\n"
-        "m v j l l l l l l C-u f a !"
+        "m v j l l l l l l C-u s a !"
       (should (equal (buffer-string) "ab foo zz!\ncd foo zz!\n")))))
 
 (defconst donkey-split-test--three "a foo b\nc foo d\ne foo f\n"
@@ -294,10 +294,10 @@ the wrap keys, which never claim such a row, read it."
 (ert-deftest donkey-split-with-a-percent-first-searches-the-whole-buffer ()
   "A regexp typed with % in front searches the whole buffer, whatever is selected."
   (donkey-split-test--on "%foo"
-    (donkey-split-test--keys "*split-percent*" donkey-split-test--three "f"
+    (donkey-split-test--keys "*split-percent*" donkey-split-test--three "s"
       (should (= (length donkey--split-places) 3))
       (should (equal donkey--split-scope "the buffer")))
-    (dolist (keys '("f a X" "v l f a X" "m v j l f a X" "t f a X"))
+    (dolist (keys '("s a X" "v l s a X" "m v j l s a X" "t s a X"))
       (donkey-split-test--keys "*split-percent-from*" donkey-split-test--three
           keys
         (should (equal (list keys (buffer-string))
@@ -307,7 +307,7 @@ the wrap keys, which never claim such a row, read it."
   "The whole buffer is searched past a bank, and the bank is not spent."
   (donkey-split-test--on "%foo"
     (donkey-split-test--keys "*split-percent-bank*" donkey-split-test--three
-        "V m l f a X"
+        "V m l s a X"
       (should (equal (buffer-string) "a fooX b\nc fooX d\ne fooX f\n"))
       (should (= (length (donkey--banked-spans)) 1)))))
 
@@ -316,7 +316,7 @@ the wrap keys, which never claim such a row, read it."
   (donkey-split-test--on "%foo"
     (donkey-split-test--keys "*split-percent-narrow*" donkey-split-test--three ""
       (narrow-to-region (point-min) (save-excursion (forward-line 2) (point)))
-      (execute-kbd-macro (kbd "f a X C-g"))
+      (execute-kbd-macro (kbd "s a X C-g"))
       (widen)
       (should (equal (buffer-string) "a fooX b\nc fooX d\ne foo f\n")))))
 
@@ -324,7 +324,7 @@ the wrap keys, which never claim such a row, read it."
   "A regexp starting with \\% searches this line for a percent sign."
   (donkey-split-test--on "\\%foo"
     (donkey-split-test--keys "*split-percent-sign*" "a %foo b\nc %foo d\n"
-        "f a X"
+        "s a X"
       (should (equal (buffer-string) "a %fooX b\nc %foo d\n")))))
 
 (defconst donkey-split-test--folded
@@ -340,7 +340,7 @@ the wrap keys, which never claim such a row, read it."
   "Matches in invisible text are left out, and the reminder says how many."
   (dolist (case '(("%foo" (1 2 5)) ("%^" (1 2 5)) ("%$" (1 2 5)) ("%\\b" (1 1 1 1 2 2 2 2 5 5 5 5))))
     (donkey-split-test--on (car case)
-      (donkey-split-test--keys "*split-hidden*" donkey-split-test--folded "f"
+      (donkey-split-test--keys "*split-hidden*" donkey-split-test--folded "s"
         (should (equal (list (car case) (donkey-split-test--place-lines))
                        case))
         (should (string-match-p "places in the buffer ([0-9]+ hidden matches left out)"
@@ -351,14 +351,14 @@ the wrap keys, which never claim such a row, read it."
   (donkey-split-test--on "%foo"
     (donkey-test-keys--harness "*split-hidden-on*" #'text-mode
         ((search-invisible t))
-        donkey-split-test--folded "f"
+        donkey-split-test--folded "s"
       (should (equal (donkey-split-test--place-lines) '(1 2 5)))
       (should (string-match-p "hidden matches left out" (donkey--split-hint))))))
 
 (ert-deftest donkey-split-says-when-every-match-is-hidden ()
   "A split finding only hidden matches opens nothing and says why."
   (donkey-split-test--on "%d foo"
-    (donkey-split-test--keys "*split-all-hidden*" donkey-split-test--folded "f"
+    (donkey-split-test--keys "*split-all-hidden*" donkey-split-test--folded "s"
       (should (null donkey--split-places))
       (should (equal donkey-test-keys--said
                      "Nothing matched d foo (1 hidden match left out)")))))
@@ -366,7 +366,7 @@ the wrap keys, which never claim such a row, read it."
 (ert-deftest donkey-split-reads-a-percent-first-through-the-prompt ()
   "The % is read from the minibuffer and is not part of the search."
   (donkey-split-test--keys "*split-percent-prompt*" donkey-split-test--three
-      "f % f o o RET a X C-g"
+      "s % f o o RET a X C-g"
     (should (equal (buffer-string) "a fooX b\nc fooX d\ne fooX f\n"))))
 
 ;;; ---------------------------------------------------------------------------
@@ -380,7 +380,7 @@ the wrap keys, which never claim such a row, read it."
   "Banked lines are the scope, and opening the split spends them."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-bank*" donkey-split-test--four
-        "V m l j j V m l f a X"
+        "V m l j j V m l s a X"
       (should (equal (buffer-string) "a fooX\nb foo\nc fooX\nd foo\n"))
       (should (null (donkey--banked-spans))))))
 
@@ -388,42 +388,42 @@ the wrap keys, which never claim such a row, read it."
   "`^' holds the start of each banked line, not of the line after it."
   (donkey-split-test--on "^"
     (donkey-split-test--keys "*split-bank-bol*" donkey-split-test--four
-        "V m l j j V m l f i >"
+        "V m l j j V m l s i >"
       (should (equal (buffer-string) ">a foo\nb foo\n>c foo\nd foo\n")))))
 
 (ert-deftest donkey-split-a-region-joins-the-bank-exactly-as-selected ()
   "A live region is searched with the bank, and is not widened to its lines."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-bank-v*" donkey-split-test--four
-        "V m l j j g h v l f"
+        "V m l j j g h v l s"
       (should (= (length donkey--split-places) 1))
       (should (= (line-number-at-pos (overlay-start
                                       (car donkey--split-places)))
                  1))))
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-bank-v-in*" donkey-split-test--four
-        "V m l j j g h v g l f a X"
+        "V m l j j g h v g l s a X"
       (should (equal (buffer-string) "a fooX\nb foo\nc fooX\nd foo\n")))))
 
 (ert-deftest donkey-split-holds-a-match-once-where-region-and-bank-overlap ()
   "A region over a banked line does not hold its match twice."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-bank-overlap*" donkey-split-test--four
-        "V m l g h v g l f"
+        "V m l g h v g l s"
       (should (= (length donkey--split-places) 1)))))
 
 (ert-deftest donkey-split-with-a-bank-leaves-the-cursor-line-out ()
   "The bank is the selection, so the line under point is not added."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-bank-cursor*" donkey-split-test--four
-        "V m l j j f a X"
+        "V m l j j s a X"
       (should (equal (buffer-string) "a fooX\nb foo\nc foo\nd foo\n")))))
 
 (ert-deftest donkey-split-that-does-not-open-keeps-the-bank ()
   "No match, and matches that touch, leave the bank standing."
   (donkey-split-test--on "zzz"
     (donkey-split-test--keys "*split-bank-none*" donkey-split-test--four
-        "V m l f"
+        "V m l s"
       (should (= (length (donkey--banked-spans)) 1))))
   (donkey-split-test--keys "*split-bank-touch*" "aaa\nbbb\n" "V j m l"
     (should-error (donkey-split "a") :type 'user-error)
@@ -433,7 +433,7 @@ the wrap keys, which never claim such a row, read it."
   "A rectangle is searched instead of the bank, which stays banked."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-bank-rect*" donkey-split-test--four
-        "j j j V m l k k k g h m v j l l l l l f"
+        "j j j V m l k k k g h m v j l l l l l s"
       (should (= (length donkey--split-places) 2))
       (should (= (length (donkey--banked-spans)) 1)))))
 
@@ -444,19 +444,19 @@ the wrap keys, which never claim such a row, read it."
 (ert-deftest donkey-split-on-a-line-end-anchor-appends-to-every-line ()
   "`$' holds a zero-width place at each line end, whatever the line holds."
   (donkey-split-test--on "$"
-    (donkey-split-test--keys "*split-eol*" "alpha\nbe\ngamma\n" "v G f a ;"
+    (donkey-split-test--keys "*split-eol*" "alpha\nbe\ngamma\n" "v G s a ;"
       (should (equal (buffer-string) "alpha;\nbe;\ngamma;\n")))))
 
 (ert-deftest donkey-split-passes-over-the-line-after-a-final-newline ()
   "The empty line a trailing newline leaves is not one of the lines."
   (donkey-split-test--on "$"
-    (donkey-split-test--keys "*split-phantom*" "alpha\nbeta\n" "v G f"
+    (donkey-split-test--keys "*split-phantom*" "alpha\nbeta\n" "v G s"
       (should (= (length donkey--split-places) 2)))))
 
 (ert-deftest donkey-split-survives-a-selection-that-ends-at-a-line-end ()
   "A zero-width match at the bound must not step past it."
   (donkey-split-test--on "$"
-    (donkey-split-test--keys "*split-bound*" "alpha\nbeta\n" "v j g l f a ;"
+    (donkey-split-test--keys "*split-bound*" "alpha\nbeta\n" "v j g l s a ;"
       (should (equal (buffer-string) "alpha;\nbeta;\n")))))
 
 ;;; ---------------------------------------------------------------------------
@@ -470,25 +470,25 @@ the wrap keys, which never claim such a row, read it."
 live frame, and the verb pressed AFTER the mistype is the whole point."
   (cl-letf (((symbol-function 'ding) #'ignore))
     (donkey-split-test--on "foo"
-      (donkey-split-test--keys "*split-typo*" "a foo b\nc foo d\n" "v G f q"
+      (donkey-split-test--keys "*split-typo*" "a foo b\nc foo d\n" "v G s q"
         (should (eq donkey--split-phase 'select))
         (should (= (length donkey--split-places) 2))))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-typo-then*" "a foo b\nc foo d\n"
-          "v G f q a X"
+          "v G s q a X"
         (should (equal (buffer-string) "a fooX b\nc fooX d\n"))))))
 
 (ert-deftest donkey-split-a-key-of-its-own-ends-it-and-does-its-own-job ()
   "Any other key lapses the map and runs in the same press."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-lapse*" "a foo b\nc foo d\n" "v G f j"
+    (donkey-split-test--keys "*split-lapse*" "a foo b\nc foo d\n" "v G s j"
       (should (null donkey--split-places))
       (should (equal (buffer-string) "a foo b\nc foo d\n")))))
 
 (ert-deftest donkey-split-the-quit-key-ends-it-and-changes-nothing ()
   "`C-g' in Split mode leaves the buffer as the split found it."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-quit*" "a foo b\nc foo d\n" "v G f C-g"
+    (donkey-split-test--keys "*split-quit*" "a foo b\nc foo d\n" "v G s C-g"
       (should (null donkey--split-places))
       (should (equal (buffer-string) "a foo b\nc foo d\n")))))
 
@@ -501,7 +501,7 @@ the mode changes under the reader while the places stay painted."
   (dolist (verb '("i" "a" "c"))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-cg-edit*" "a foo b\nc foo d\n"
-          (concat "v G f " verb " X C-g")
+          (concat "v G s " verb " X C-g")
         (should (null donkey--split-places))
         (should (null donkey--split-phase))
         (should (null (seq-filter (lambda (o) (overlay-get o 'donkey-split))
@@ -512,7 +512,7 @@ the mode changes under the reader while the places stay painted."
   "Ending the split keeps the writing, as the quit key does everywhere."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-cg-keep*" "a foo b\nc foo d\n"
-        "v G f a X C-g"
+        "v G s a X C-g"
       (should (equal (buffer-string) "a fooX b\nc fooX d\n")))))
 
 (ert-deftest donkey-split-every-ending-says-what-it-did-to-how-many ()
@@ -530,13 +530,13 @@ ended' left the reader guessing whether anything had happened at all."
                   ("C-g"     "Split ended -- 3 places left alone")))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-report*" "a foo b\nc foo d\ne foo f\n"
-          (concat "v G f " (car case))
+          (concat "v G s " (car case))
         (should (equal donkey-test-keys--said (cadr case)))))))
 
 (ert-deftest donkey-split-counts-one-place-in-the-singular ()
   "A lone place is reported as one place, not one places."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-one-report*" "only foo here\n" "v G f a X C-g"
+    (donkey-split-test--keys "*split-one-report*" "only foo here\n" "v G s a X C-g"
       (should (equal donkey-test-keys--said "Split: typed after 1 place")))))
 
 (ert-deftest donkey-split-logs-its-report-once-after-its-opening ()
@@ -554,7 +554,7 @@ message owes is the binding of `message-log-max' it was made under."
                    nil)))
         (donkey-split-test--on "foo"
           (donkey-split-test--keys "*split-log*" "a foo b\nc foo d\n"
-              (concat "v G f " keys)
+              (concat "v G s " keys)
             nil)))
       (setq logged (seq-filter (lambda (m) (string-prefix-p "Split" m))
                                (nreverse logged)))
@@ -567,8 +567,8 @@ message owes is the binding of `message-log-max' it was made under."
 
 Checked at the verb menu and while writing, with the buffer killed by
 Lisp rather than by a command, so nothing but the kill can end it."
-  (dolist (case '(("v G f"     "Split ended -- 2 places left alone")
-                  ("v G f a X" "Split: typed after 2 places")))
+  (dolist (case '(("v G s"     "Split ended -- 2 places left alone")
+                  ("v G s a X" "Split: typed after 2 places")))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-killed*" "a foo b\nc foo d\n"
           (car case)
@@ -592,7 +592,7 @@ of its own; a count read there would say none were left alone."
   (let ((other (get-buffer-create "*split-survivor*")))
     (unwind-protect
         (donkey-split-test--on "foo"
-          (donkey-split-test--keys "*split-unseen*" "a foo b\nc foo d\n" "v G f"
+          (donkey-split-test--keys "*split-unseen*" "a foo b\nc foo d\n" "v G s"
             (let ((kill-buffer-hook nil))
               (kill-buffer (current-buffer)))
             (switch-to-buffer other)
@@ -618,7 +618,7 @@ catches when the debugger is off lets the error through for anyone
 who works with it on."
   (dolist (debug-on-error '(nil t))
     (donkey-split-test--on "foo"
-      (donkey-split-test--keys "*split-kill-error*" "a foo b\nc foo d\n" "v G f"
+      (donkey-split-test--keys "*split-kill-error*" "a foo b\nc foo d\n" "v G s"
         (let ((buffer (current-buffer)))
           (cl-letf (((symbol-function 'donkey--split-report)
                      (lambda (_) (error "Report failed"))))
@@ -635,7 +635,7 @@ mouse or a frame switch does, so nothing has ended the split first."
     (unwind-protect
         (donkey-split-test--on "foo"
           (donkey-split-test--keys "*split-home-key*" "a foo b\nc foo d\n"
-              "v G f"
+              "v G s"
             (let ((home (current-buffer)))
               (switch-to-buffer other)
               (text-mode)
@@ -651,7 +651,7 @@ mouse or a frame switch does, so nothing has ended the split first."
 (ert-deftest donkey-split-a-command-on-another-terminal-leaves-it-armed ()
   "Only a key on the terminal a split was armed on can end it."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-terminal*" "a foo b\nc foo d\n" "v G f"
+    (donkey-split-test--keys "*split-terminal*" "a foo b\nc foo d\n" "v G s"
       (let ((donkey--split-terminal 'elsewhere))
         (execute-kbd-macro (kbd "j")))
       (should donkey--split-exit-function)
@@ -661,7 +661,7 @@ mouse or a frame switch does, so nothing has ended the split first."
 (ert-deftest donkey-split-ends-when-its-terminal-is-deleted ()
   "Deleting the terminal a split was armed on ends the split; another terminal does not."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-terminal-gone*" "a foo b\nc foo d\n" "v G f a X"
+    (donkey-split-test--keys "*split-terminal-gone*" "a foo b\nc foo d\n" "v G s a X"
       (should (memq #'donkey--split-terminal-deleted delete-terminal-functions))
       (run-hook-with-args 'delete-terminal-functions 'another-terminal)
       (should (eq donkey--split-phase 'edit))
@@ -676,7 +676,7 @@ mouse or a frame switch does, so nothing has ended the split first."
   "Looked up from another terminal, a verb\'s key is the ordinary one."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-own-terminal*" "a foo b\nc foo d\n"
-        "v G f"
+        "v G s"
       (should (eq (key-binding "d") #'donkey-split-delete))
       (let ((donkey--split-terminal 'elsewhere))
         (should-not (eq (key-binding "d") #'donkey-split-delete))))))
@@ -688,7 +688,7 @@ Ending it with `overriding-terminal-local-map' bound to nil is what an
 ending on another terminal does to this one: the map is popped from a
 different value.  Arming the next split clears the map away."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-stranded*" "a foo b\nc foo d\n" "v G f"
+    (donkey-split-test--keys "*split-stranded*" "a foo b\nc foo d\n" "v G s"
       (let ((stranded (seq-find (lambda (map)
                                   (and (keymapp map)
                                        (lookup-key map [donkey-split-verbs])))
@@ -699,7 +699,7 @@ different value.  Arming the next split clears the map away."
         (should (memq stranded (cdr overriding-terminal-local-map)))
         (should-not (eq (key-binding "d") #'donkey-split-delete))
         (goto-char (point-min))
-        (execute-kbd-macro (kbd "v G f"))
+        (execute-kbd-macro (kbd "v G s"))
         (should-not (memq stranded (cdr overriding-terminal-local-map)))
         (should (eq (key-binding "d") #'donkey-split-delete))))))
 
@@ -724,7 +724,7 @@ every place has to reach the hooks, or the copy and the buffer part."
       (donkey-split-test--on "foo"
         (donkey-test-keys--harness "*split-hooks*" #'text-mode
             ((after-change-functions (list #'donkey-split-test--follow-change)))
-            "a foo b\nc foo d\ne foo f\n" (concat "v G f " keys)
+            "a foo b\nc foo d\ne foo f\n" (concat "v G s " keys)
           (should (equal (list keys donkey-split-test--shadow)
                          (list keys (buffer-string)))))))))
 
@@ -752,7 +752,7 @@ in itself."
                   (parens "a (foo( b\nc (foo( d\n")))
     (let ((donkey-mark-pair-delimiters (car case)))
       (donkey-split-test--on "foo"
-        (donkey-split-test--keys "*split-pairs*" "a foo b\nc foo d\n" "v G f w ("
+        (donkey-split-test--keys "*split-pairs*" "a foo b\nc foo d\n" "v G s w ("
           (should donkey--split-exit-function)
           (should (equal (buffer-string) (cadr case))))))))
 
@@ -761,7 +761,7 @@ in itself."
   (donkey-split-test--on "foo"
     (donkey-test-keys--harness "*split-hook-fails*" #'text-mode
         ((deactivate-mark-hook (list (lambda () (error "Hook failed")))))
-        "a foo b\nc foo d\n" "v G f a X C-g"
+        "a foo b\nc foo d\n" "v G s a X C-g"
       (should (equal (buffer-string) "a fooX b\nc fooX d\n"))
       (should (zerop (donkey-split-test--painted))))))
 
@@ -776,7 +776,7 @@ in itself."
       (donkey-split-test--on "foo"
         (donkey-split-test--keys "*split-search-fails*" "a foo b\nc foo d\n"
             "V m l"
-          (should-error (execute-kbd-macro (kbd "v G f")))
+          (should-error (execute-kbd-macro (kbd "v G s")))
           (should (zerop (donkey-split-test--painted)))
           (should (null donkey--split-places))
           (should (= (length (donkey--banked-spans)) 1)))))))
@@ -785,7 +785,7 @@ in itself."
   "Every verb is refused in a read-only buffer, and nothing is written."
   (dolist (verb '("i" "a" "c" "d" "("))
     (donkey-split-test--on "foo"
-      (donkey-split-test--keys "*split-ro*" "a foo b\nc foo d\n" "v G f"
+      (donkey-split-test--keys "*split-ro*" "a foo b\nc foo d\n" "v G s"
         (setq buffer-read-only t)
         (should-error (execute-kbd-macro (kbd verb)))
         (should (equal (list verb (buffer-string))
@@ -808,7 +808,7 @@ The last, so the places before it are written before it refuses."
   (dolist (verb '("d" "c X" "(" "i X" "a X"))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-some-ro*" "a foo b\nc foo d\ne foo f\n"
-          "v G f"
+          "v G s"
         (donkey-split-test--read-only-last)
         (ignore-errors (execute-kbd-macro (kbd verb)))
         (should (equal (list verb (buffer-string))
@@ -824,7 +824,7 @@ The text of the place is writable; the character before it is
 read-only, and an insertion takes that property from it."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-ro-edge*" "a foo b\nc foo d\ne foo f\n"
-        "v G f"
+        "v G s"
       (save-excursion
         (goto-char (point-max))
         (search-backward "foo")
@@ -845,7 +845,7 @@ touch the text it goes around, so it is not asked."
   (dolist (verb '("c X" "d"))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-refuses*" "a foo b\nc foo d\ne foo f\n"
-          "v G f"
+          "v G s"
         (save-excursion
           (goto-char (point-max))
           (search-backward "foo")
@@ -864,7 +864,7 @@ touch the text it goes around, so it is not asked."
   "A place turning read-only mid-writing ends the split, saying why."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-late-ro*" "a foo b\nc foo d\ne foo f\n"
-        "v G f a"
+        "v G s a"
       (donkey-split-test--read-only-last)
       (let ((said nil))
         (cl-letf (((symbol-function 'message)
@@ -885,13 +885,13 @@ touch the text it goes around, so it is not asked."
              (lambda (&rest _) (error "Cannot arm"))))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-arm-fails*" "a foo b\nc foo d\n" "V m l"
-        (should-error (execute-kbd-macro (kbd "v G f")))
+        (should-error (execute-kbd-macro (kbd "v G s")))
         (should (= (length (donkey--banked-spans)) 1))))))
 
 (ert-deftest donkey-split-copies-past-a-narrowing ()
   "Narrowing while writing does not stop the other places being copied."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-narrow*" "a foo b\nc foo d\n" "v G f a"
+    (donkey-split-test--keys "*split-narrow*" "a foo b\nc foo d\n" "v G s a"
       (narrow-to-region (point-min) (line-end-position))
       (execute-kbd-macro (kbd "X C-g"))
       (widen)
@@ -901,7 +901,7 @@ touch the text it goes around, so it is not asked."
   "A place whose overlay something else deleted is dropped, not tripped over."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-lost-place*" "a foo b\nc foo d\ne foo f\n"
-        "v G f"
+        "v G s"
       (delete-overlay (car donkey--split-places))
       (execute-kbd-macro (kbd "a X C-g"))
       (should (equal (buffer-string) "a foo b\nc fooX d\ne fooX f\n")))))
@@ -909,7 +909,7 @@ touch the text it goes around, so it is not asked."
 (ert-deftest donkey-split-reminder-counts-the-places-it-holds-now ()
   "The reminder's count follows places dropped by a verb and cursors dropped by DEL."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-count*" "a foo b\nc foo d\ne foo f\n" "v G f"
+    (donkey-split-test--keys "*split-count*" "a foo b\nc foo d\ne foo f\n" "v G s"
       (should (string-prefix-p "Split: 3 places" (donkey--split-hint)))
       (delete-overlay (car donkey--split-places))
       (execute-kbd-macro (kbd "a"))
@@ -922,7 +922,7 @@ touch the text it goes around, so it is not asked."
 (ert-deftest donkey-split-ends-when-the-major-mode-changes ()
   "A new major mode takes the split down: nothing stays painted."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-mode-change*" "a foo b\nc foo d\n" "v G f"
+    (donkey-split-test--keys "*split-mode-change*" "a foo b\nc foo d\n" "v G s"
       (fundamental-mode)
       (should (zerop (donkey-split-test--painted)))
       (should (null donkey--split-buffer))
@@ -945,7 +945,7 @@ as a command of its own."
              (donkey-normal-mode 1)
              (set-buffer-modified-p nil)
              (setq buffer-undo-list nil)
-             (execute-kbd-macro (kbd "v G f a X"))
+             (execute-kbd-macro (kbd "v G s a X"))
              ;; Places left behind stay behind: a live frame runs the
              ;; sweep's timer too.
              (donkey--split-sweep-cancel)
@@ -1000,7 +1000,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
              (text-mode)
              (donkey-normal-mode 1)
              (set-buffer-modified-p nil)
-             (execute-kbd-macro (kbd "f a X"))
+             (execute-kbd-macro (kbd "s a X"))
              (should donkey--split-behind)
              ;; Places left behind stay behind: a live frame runs the
              ;; sweep's timer too.
@@ -1080,7 +1080,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   "Turning DONKEY off takes a split down with it."
   (unwind-protect
       (donkey-split-test--on "foo"
-        (donkey-split-test--keys "*split-mode-off*" "a foo b\nc foo d\n" "v G f"
+        (donkey-split-test--keys "*split-mode-off*" "a foo b\nc foo d\n" "v G s"
           (donkey-mode -1)
           (should (zerop (donkey-split-test--painted)))
           (should (null donkey--split-exit-function))
@@ -1092,7 +1092,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   (dolist (case '(("foo" "a C-g") ("foo" "i C-g") ("$" "d") ("$" "c C-g")))
     (donkey-split-test--on (car case)
       (donkey-split-test--keys "*split-nothing*" "a foo b\nc foo d\n"
-          (concat "v G f " (cadr case))
+          (concat "v G s " (cadr case))
         (should (equal (list (cadr case) donkey-test-keys--said)
                        (list (cadr case)
                              "Split ended -- 2 places left alone")))))))
@@ -1104,7 +1104,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
                   ("c DEL C-g" "a b\nc d\n")))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-edge*" "a foo b\nc foo d\n"
-          (concat "v G f " (car case))
+          (concat "v G s " (car case))
         (should (equal (list (car case) (buffer-string))
                        (list (car case) (cadr case))))))))
 
@@ -1115,7 +1115,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
                   ("a C-d C-g" "foox\nfooy\n" "foo\nfoo\n")))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-edge-count*" (nth 1 case)
-          (concat "v G f " (car case))
+          (concat "v G s " (car case))
         (should (equal (list (car case) (buffer-string))
                        (list (car case) (nth 2 case))))))))
 
@@ -1127,7 +1127,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
                   ("M-d" "a foo bar\nc foo bar\n" "a foo\nc foo\n")))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-edge-text*" (nth 1 case)
-          (concat "v G f a " (car case) " C-g")
+          (concat "v G s a " (car case) " C-g")
         (should (equal (list (car case) (buffer-string))
                        (list (car case) (nth 2 case))))
         (execute-kbd-macro (kbd "u"))
@@ -1138,7 +1138,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   "A character moved into a place from past its edge is not taken from the others."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-transpose*" "a fooXbar\nc fooYbaz\n"
-        "v G f a C-t C-g"
+        "v G s a C-t C-g"
       (should (equal (buffer-string) "a foXobar\nc fooYbaz\n"))
       (should (null donkey--split-phase))
       (execute-kbd-macro (kbd "u"))
@@ -1146,11 +1146,11 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
 
 (ert-deftest donkey-split-writes-over-every-place-in-overwrite-mode ()
   "In overwrite mode what is typed writes over the same characters at every place."
-  (dolist (case '(("foo" "v G f a <insert> X Y <insert> C-g"
+  (dolist (case '(("foo" "v G s a <insert> X Y <insert> C-g"
                    "a foo bcd\nc foo efg\n" "a fooXYcd\nc fooXYfg\n")
-                  ("foo" "v G f i <insert> X Y <insert> C-g"
+                  ("foo" "v G s i <insert> X Y <insert> C-g"
                    "a foo bcd\nc foo efg\n" "a XYo bcd\nc XYo efg\n")
-                  ("[0-9]+" "v G f i <insert> X <insert> C-g"
+                  ("[0-9]+" "v G s i <insert> X <insert> C-g"
                    "id=1;\nid=22;\n" "id=X;\nid=X2;\n")
                   ("foo" "t i <insert> X Y <insert> C-g C-g"
                    "abcd\nefgh\n" "XYcd\nXYgh\n")))
@@ -1166,7 +1166,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   "Outside overwrite mode a word replaced just after a place is an edit away from it."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-replace-after*" "a foobar\nc foobar\n"
-        "v G f a M-u C-g"
+        "v G s a M-u C-g"
       (should (equal (buffer-string) "a fooBAR\nc foobar\n"))
       (should (null donkey--split-phase)))))
 
@@ -1175,14 +1175,14 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   (let ((electric-indent-mode t))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-electric*" "a foo b\nc foo d\n"
-          "v G f a RET C-g"
+          "v G s a RET C-g"
         (should (equal (buffer-string) "a foo\nb\nc foo\nd\n"))))))
 
 (ert-deftest donkey-split-ends-where-an-edge-edit-cannot-be-made-alike ()
   "A deletion that would take a line break at one place and not another ends the split."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-edge-unlike*" "a foo b\nfoo d\n"
-        "v G f i"
+        "v G s i"
       (let ((said nil))
         (cl-letf (((symbol-function 'message)
                    (lambda (fmt &rest args)
@@ -1197,7 +1197,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
 (ert-deftest donkey-split-ends-where-an-edge-edit-would-leave-places-touching ()
   "A deletion that leaves two places sharing a boundary ends the split."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-edge-touch*" "x foo foo y\n" "f a C-d"
+    (donkey-split-test--keys "*split-edge-touch*" "x foo foo y\n" "s a C-d"
       (should (null donkey--split-phase))
       (should (equal (buffer-string) "x foofoo y\n")))))
 
@@ -1205,7 +1205,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   "A deletion by count that would reach into the next place ends the split instead."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-edge-reach*" "foo  xfoo foo  zz\n"
-        "f a C-u 2 C-d"
+        "s a C-u 2 C-d"
       (should (null donkey--split-phase))
       (should (equal (buffer-string) "fooxfoo foo  zz\n")))))
 
@@ -1219,7 +1219,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
 (ert-deftest donkey-split-ends-at-an-edit-away-from-the-places ()
   "A command that changes text away from the places ends the split, saying so."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-stray*" "a foo b\nc foo d\n" "v G f a"
+    (donkey-split-test--keys "*split-stray*" "a foo b\nc foo d\n" "v G s a"
       (let ((said nil)
             (overriding-local-map (let ((map (make-sparse-keymap)))
                                     (define-key map [f7]
@@ -1242,7 +1242,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-case-edge*"
           (if (equal (car case) "M-l") "a foo BAR\nc foo baz\n" "a foo bar\nc foo baz\n")
-          (concat "v G f a " (car case) " C-g")
+          (concat "v G s a " (car case) " C-g")
         (should (equal (list (car case) (buffer-string)) case))
         (should (null donkey--split-phase))
         (execute-kbd-macro (kbd "u"))
@@ -1257,7 +1257,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   (donkey-split-test--on "foo"
     (donkey-test-keys--harness "*split-case-region*" #'text-mode
         ((disabled-command-function nil))
-        "a foo bar\nc foo bazooka\n" "v G f a M-@ C-x C-u C-g"
+        "a foo bar\nc foo bazooka\n" "v G s a M-@ C-x C-u C-g"
       (should (equal (buffer-string) "a foo BAR\nc foo bazooka\n"))
       (should (null donkey--split-phase)))))
 
@@ -1266,7 +1266,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
   (donkey-split-test--on "foo"
     (donkey-test-keys--harness "*split-case-across*" #'text-mode
         ((disabled-command-function nil))
-        "a foo bar\nc foo bar\n" "v G f a C-b C-b M-2 M-@ C-x C-u C-g"
+        "a foo bar\nc foo bar\n" "v G s a C-b C-b M-2 M-@ C-x C-u C-g"
       (should (equal (buffer-string) "a fOO BAR\nc foo bar\n"))
       (should (null donkey--split-phase))
       (execute-kbd-macro (kbd "u"))
@@ -1287,7 +1287,7 @@ when BODY runs.  `donkey-split-test--saved' counts what the file holds."
 (ert-deftest donkey-split-leaves-undo-to-emacs-for-a-change-it-cannot-weigh ()
   "A change whose bounds do not fit together is left recorded as Emacs made it."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-misreported*" "a foo b\nc foo dd\n" "v G f a X"
+    (donkey-split-test--keys "*split-misreported*" "a foo b\nc foo dd\n" "v G s a X"
       (let ((overriding-local-map (let ((map (make-sparse-keymap)))
                                     (define-key map [f7]
                                       #'donkey-split-test--misreported-change)
@@ -1329,7 +1329,7 @@ afterward."
   "Text changed from another buffer sharing the text ends the writing, kept and undoable."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-indirect-home*" "a foo b\nc foo d\n"
-        "v G f a X"
+        "v G s a X"
       (donkey-split-test--from-indirect nil "g g j l l l i Q C-g"
         (let ((said nil))
           (cl-letf (((symbol-function 'message)
@@ -1355,7 +1355,7 @@ afterward."
 (ert-deftest donkey-split-ends-at-an-edit-made-with-the-change-hooks-off ()
   "A command changing text with the change hooks bound off ends the writing."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-hooks-off*" "a foo b\nc foo d\n" "v G f a X"
+    (donkey-split-test--keys "*split-hooks-off*" "a foo b\nc foo d\n" "v G s a X"
       (let ((overriding-local-map
              (let ((map (make-sparse-keymap)))
                (define-key map [f7]
@@ -1372,9 +1372,9 @@ afterward."
 
 (ert-deftest donkey-split-writes-through-an-input-method-at-every-place ()
   "A postfix or prefix input method types the same character at every place and cursor."
-  (dolist (case '(("swedish-postfix" "v G f a a a C-g" "a foo b\nc foo d\n"
+  (dolist (case '(("swedish-postfix" "v G s a a a C-g" "a foo b\nc foo d\n"
                    "a foo\u00e5 b\nc foo\u00e5 d\n")
-                  ("latin-1-prefix" "v G f a ' a C-g" "a foo b\nc foo d\n"
+                  ("latin-1-prefix" "v G s a ' a C-g" "a foo b\nc foo d\n"
                    "a foo\u00e1 b\nc foo\u00e1 d\n")
                   ("swedish-postfix" "t i a a C-g C-g" "abcd\nefgh\n"
                    "\u00e5abcd\n\u00e5efgh\n")
@@ -1397,7 +1397,7 @@ afterward."
     (donkey-split-test--on "%foo"
       (donkey-split-test--keys "*split-input-sweep*" text ""
         (set-input-method "swedish-postfix")
-        (execute-kbd-macro (kbd "f a X"))
+        (execute-kbd-macro (kbd "s a X"))
         (donkey--split-sweep-run (current-buffer))
         (execute-kbd-macro (kbd "a a C-g"))
         (should (null donkey--split-phase))
@@ -1408,7 +1408,7 @@ afterward."
   (let ((text (mapconcat (lambda (i) (format "foo %d\n" i))
                          (number-sequence 1 8000) "")))
     (donkey-split-test--on "%foo"
-      (donkey-split-test--keys "*split-sweep-quail*" text "f a X"
+      (donkey-split-test--keys "*split-sweep-quail*" text "s a X"
         (donkey--split-sweep-cancel)
         (donkey--split-sweep-run (current-buffer))
         (should-not donkey--split-behind)
@@ -1424,7 +1424,7 @@ afterward."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-input-move*" "a foo b\nc foo d\n" ""
       (set-input-method "swedish-postfix")
-      (execute-kbd-macro (kbd "v G f a X"))
+      (execute-kbd-macro (kbd "v G s a X"))
       (donkey-split-test--bind-f9 (lambda ()
                                     (interactive)
                                     (insert "Y")
@@ -1441,7 +1441,7 @@ afterward."
                   ("new size, not recorded" nil)))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-out-of-sight*" "a foo b\nc foo d\nlast\n"
-          "v G f a X"
+          "v G s a X"
         (let ((overriding-local-map
                (let ((map (make-sparse-keymap)))
                  (define-key map [f7]
@@ -1464,7 +1464,7 @@ afterward."
   "A command changing text unseen and then at the place ends the writing, undoably."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-unseen-then-seen*" "a foo b\nc foo d\n"
-        "v G f a X"
+        "v G s a X"
       (let ((overriding-local-map
              (let ((map (make-sparse-keymap)))
                (define-key map [f7]
@@ -1486,7 +1486,7 @@ afterward."
   (let ((text (mapconcat (lambda (i) (format "foo %d\n" i))
                          (number-sequence 1 8000) "")))
     (donkey-split-test--on "%foo"
-      (donkey-split-test--keys "*split-sweep-indirect*" text "f a X"
+      (donkey-split-test--keys "*split-sweep-indirect*" text "s a X"
         (should donkey--split-behind)
         ;; Only the call below sweeps: a live frame runs the timer too.
         (donkey--split-sweep-cancel)
@@ -1499,7 +1499,7 @@ afterward."
 (ert-deftest donkey-split-ended-by-a-new-mode-keeps-an-unseen-edit-undoable ()
   "A writing ended by its buffer's mode changing leaves an unseen edit on the undo list."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-unseen-mode*" "a foo b\nc foo d\n" "v G f a X"
+    (donkey-split-test--keys "*split-unseen-mode*" "a foo b\nc foo d\n" "v G s a X"
       (donkey-split-test--from-indirect nil "G o Q C-g"
         (text-mode)
         (should (null donkey--split-phase))
@@ -1511,7 +1511,7 @@ afterward."
 (ert-deftest donkey-split-a-clone-of-its-buffer-holds-no-split ()
   "A clone made while writing neither ends the split nor keeps copies of it."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-clone*" "a foo b\nc foo d\n" "v G f a X"
+    (donkey-split-test--keys "*split-clone*" "a foo b\nc foo d\n" "v G s a X"
       (let (painted)
         (donkey-split-test--from-indirect t "C-g"
           (setq painted (with-current-buffer "*split-indirect*"
@@ -1547,7 +1547,7 @@ afterward."
   "A clone made while writing has every split variable at its default."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-clone-state*" "a foo b\nc foo d\n"
-        "v G f a X"
+        "v G s a X"
       (let (kept)
         (donkey-split-test--from-indirect t "C-g"
           (setq kept (with-current-buffer "*split-indirect*"
@@ -1564,7 +1564,7 @@ afterward."
 The scope excepted, which the next split notes before it takes the
 last one down."
   (donkey-split-test--on "foo"
-    (dolist (keys '("v G f a X C-g" "v G f d" "t m w d C-g"))
+    (dolist (keys '("v G s a X C-g" "v G s d" "t m w d C-g"))
       (donkey-split-test--keys "*split-end-state*" "a foo b\nc foo d\n" keys
         (should (equal (list keys nil)
                        (list keys
@@ -1579,13 +1579,13 @@ last one down."
   "An undo while writing puts every place back together, and writing goes on."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-undo*" "a foo b\nc foo d\n"
-        "v G f a X C-/ Y C-g"
+        "v G s a X C-/ Y C-g"
       (should (equal (buffer-string) "a fooY b\nc fooY d\n")))))
 
 (ert-deftest donkey-split-is-not-ended-by-a-property-change ()
   "A text property set away from the places while writing changes no text."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-property*" "a foo b\nc foo d\n" "v G f a"
+    (donkey-split-test--keys "*split-property*" "a foo b\nc foo d\n" "v G s a"
       (put-text-property (1- (point-max)) (point-max) 'face 'bold)
       (execute-kbd-macro (kbd "X C-g"))
       (should (equal (buffer-string) "a fooX b\nc fooX d\n")))))
@@ -1608,7 +1608,7 @@ given is what was typed."
       (donkey-split-test--on "fo+"
         (donkey-test-keys--harness "*split-only-changed*" #'text-mode
             ((after-change-functions (list #'donkey-split-test--note-size)))
-            "a fooooooooo b\nc fooooooooo d\n" (concat "v G f " verb " X")
+            "a fooooooooo b\nc fooooooooo d\n" (concat "v G s " verb " X")
           (should (equal (list verb donkey-split-test--sizes)
                          (list verb '((1 0))))))))))
 
@@ -1621,7 +1621,7 @@ this a verb elsewhere acts on nothing at all."
   (let ((other (get-buffer-create "*split-other*")))
     (unwind-protect
         (donkey-split-test--on "foo"
-          (donkey-split-test--keys "*split-home*" "a foo b\nc foo d\n" "v G f"
+          (donkey-split-test--keys "*split-home*" "a foo b\nc foo d\n" "v G s"
             (should (= (length donkey--split-places) 2))
             (let ((home (current-buffer)))
               (with-current-buffer other
@@ -1641,13 +1641,13 @@ this a verb elsewhere acts on nothing at all."
   "Choosing a verb, a cursor is drawn at the start of every other match."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-drawn*" "a foo b\nc foo d\ne foo f\n"
-        "v G f"
+        "v G s"
       (should (= (point) 3))
       (should (equal (donkey-split-test--marks) '(11 19))))))
 
 (ert-deftest donkey-split-draws-each-cursor-where-typing-lands ()
   "While typing, each match shows a cursor as far in as the real one is."
-  (dolist (case '(("v G f i X" (13 22)) ("v G f a X" (16 25))))
+  (dolist (case '(("v G s i X" (13 22)) ("v G s a X" (16 25))))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-drawn-typing*"
           "a foo b\nc foo d\ne foo f\n" (car case)
@@ -1656,7 +1656,7 @@ this a verb elsewhere acts on nothing at all."
 
 (ert-deftest donkey-split-draws-no-cursor-once-it-ends ()
   "Ending a split takes every drawn cursor with it."
-  (dolist (keys '("v G f C-g" "v G f i X C-g" "v G f d"))
+  (dolist (keys '("v G s C-g" "v G s i X C-g" "v G s d"))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-drawn-end*" "a foo b\nc foo d\n" keys
         (should (null donkey--split-cursor-marks))
@@ -1665,9 +1665,11 @@ this a verb elsewhere acts on nothing at all."
                                        'donkey-split-cursor-face))
                        (overlays-in (point-min) (point-max)))))))))
 
-(ert-deftest donkey-split-is-bound-to-f-in-normal-state ()
-  "The key the README and the tutor name reaches the command."
-  (should (eq (keymap-lookup donkey-normal-mode-map "f") #'donkey-split)))
+(ert-deftest donkey-split-is-bound-to-s-and-the-jump-to-f ()
+  "The keys the README and the tutor name reach the commands."
+  (should (eq (keymap-lookup donkey-normal-mode-map "s") #'donkey-split))
+  (should (eq (keymap-lookup donkey-normal-mode-map "f")
+              #'donkey-jump-to-match)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Cursors in a column
@@ -2094,32 +2096,32 @@ with the accent composed by the display and with `compose-region'."
     (execute-kbd-macro (kbd "("))
     (should (equal (buffer-string) "(a)b\ncd\n"))))
 
-(ert-deftest donkey-split-f-from-cursors-searches-their-lines ()
-  "`f' searches the cursors' lines only, and finding nothing keeps them."
+(ert-deftest donkey-split-s-from-cursors-searches-their-lines ()
+  "`s' searches the cursors' lines only, and finding nothing keeps them."
   (donkey-split-test--on "a"
-    (donkey-split-test--keys "*cursors-f*" "ab\nab\nab\nab\n" "t f"
+    (donkey-split-test--keys "*cursors-f*" "ab\nab\nab\nab\n" "t s"
       (should-not donkey--split-cursors)
       (should (equal (mapcar #'overlay-start donkey--split-places) '(1 4)))))
   (donkey-split-test--on "q"
-    (donkey-split-test--keys "*cursors-f-none*" "ab\nab\nab\nab\n" "t f"
+    (donkey-split-test--keys "*cursors-f-none*" "ab\nab\nab\nab\n" "t s"
       (should donkey--split-cursors)
       (should (equal (donkey-split-test--cursors) '(1 4))))))
 
-(ert-deftest donkey-split-f-from-cursors-reads-its-regexp-through-the-prompt ()
+(ert-deftest donkey-split-s-from-cursors-reads-its-regexp-through-the-prompt ()
   "Typing the regexp into a real prompt keeps the cursors, whatever the keys.
 
 The letters and delimiters the cursors answer are typed into the
 minibuffer as text, and every cursor's line is searched."
   (donkey-split-test--keys "*cursors-prompt*" "who (x)\nwho (x)\nwho (x)\nwho\n"
-      "t t f w h o SPC ( RET"
+      "t t s w h o SPC ( RET"
     (should-not donkey--split-cursors)
     (should (equal (mapcar #'donkey--split-place-text donkey--split-places)
                    '("who (" "who (" "who (")))))
 
 (ert-deftest donkey-split-quitting-the-prompt-leaves-the-cursors ()
-  "`C-g' at the regexp prompt of `f' leaves every cursor standing."
+  "`C-g' at the regexp prompt of `s' leaves every cursor standing."
   (donkey-split-test--keys "*cursors-prompt-quit*" donkey-split-test--column "t t"
-    (condition-case nil (execute-kbd-macro (kbd "f w C-g")) (quit nil))
+    (condition-case nil (execute-kbd-macro (kbd "s w C-g")) (quit nil))
     (should donkey--split-cursors)
     (should (equal (donkey-split-test--cursors) '(1 12 24)))
     (should (equal (buffer-string) donkey-split-test--column))))
@@ -2215,7 +2217,7 @@ minibuffer as text, and every cursor's line is searched."
     (should (equal (buffer-string) "fresh apple\nfresh pear\nfresh plum\n")))
   (donkey-split-test--on ","
     (donkey-split-test--keys "*cursors-tutor-3*" "1,2,3\n4,5,6\n7,8,9\n0,0,0\n"
-        "t t f c ; C-g"
+        "t t s c ; C-g"
       (should (equal (buffer-string) "1;2;3\n4;5;6\n7;8;9\n0,0,0\n")))))
 
 (defun donkey-split-test--drawn ()
@@ -2280,9 +2282,9 @@ minibuffer as text, and every cursor's line is searched."
   (donkey-split-test--keys "*split-a-v*" "alpha beta\n" "v w a X C-g"
     (should (equal (buffer-string) "alpha Xbeta\n")))
   (donkey-split-test--on "alpha"
-    (donkey-split-test--keys "*split-a-place*" "alpha beta\n" "f a X C-g"
+    (donkey-split-test--keys "*split-a-place*" "alpha beta\n" "s a X C-g"
       (should (equal (buffer-string) "alphaX beta\n")))
-    (donkey-split-test--keys "*split-i-place*" "alpha beta\n" "f i X C-g"
+    (donkey-split-test--keys "*split-i-place*" "alpha beta\n" "s i X C-g"
       (should (equal (buffer-string) "Xalpha beta\n")))))
 
 (ert-deftest donkey-split-cursors-bank-every-cursor-s-line ()
@@ -2864,7 +2866,7 @@ frame."
 (ert-deftest donkey-split-finds-the-place-point-is-in-at-its-edges ()
   "The place point is in is found at its start, inside it, at its end, and empty."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-at-point*" "foo bar foo\n" "v G f"
+    (donkey-split-test--keys "*split-at-point*" "foo bar foo\n" "v G s"
       (let ((first (car donkey--split-places))
             (second (cadr donkey--split-places)))
         (dolist (case (list (cons (overlay-start first) first)
@@ -2876,7 +2878,7 @@ frame."
           (goto-char (car case))
           (should (eq (donkey--split-place-at-point) (cdr case)))))))
   (donkey-split-test--on "^"
-    (donkey-split-test--keys "*split-at-point-empty*" "a\nb\n" "v G f"
+    (donkey-split-test--keys "*split-at-point-empty*" "a\nb\n" "v G s"
       (goto-char (point-min))
       (should (eq (donkey--split-place-at-point) (car donkey--split-places)))
       (goto-char (point-max))
@@ -2889,7 +2891,7 @@ Even where what it holds is of the same length: the places are
 compared by their text, not by their size."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-same-length*" "a foo b\nc foo d\n"
-        "v G f a X"
+        "v G s a X"
       (let ((donkey--split-copying t)
             (buffer-undo-list t))
         (save-excursion
@@ -2905,7 +2907,7 @@ compared by their text, not by their size."
   "Once the split has ended, one undo takes what it wrote back at every place."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-undo-after*" "a foo b\nc foo d\ne foo f\n"
-        "v G f a X Y C-g u"
+        "v G s a X Y C-g u"
       (should (equal (buffer-string) "a foo b\nc foo d\ne foo f\n"))
       (execute-kbd-macro (kbd "U"))
       (should (equal (buffer-string) "a fooXY b\nc fooXY d\ne fooXY f\n"))
@@ -2916,7 +2918,7 @@ compared by their text, not by their size."
   "The writing is one entry on the undo list, whatever the number of places."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-one-entry*"
-        (donkey-split-test--numbered-lines 50) "v G f a X Y Z C-g"
+        (donkey-split-test--numbered-lines 50) "v G s a X Y Z C-g"
       (should (= 1 (seq-count (lambda (entry) (eq (car-safe entry) 'apply))
                               buffer-undo-list)))
       ;; The entry, its boundaries, and what the harness recorded
@@ -2928,7 +2930,7 @@ compared by their text, not by their size."
   "After c, one undo takes the typing back and a second puts the matches back."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-c-undo*" "a foo b\nc foo d\n"
-        "v G f c X C-g u u"
+        "v G s c X C-g u u"
       (should (equal (buffer-string) "a foo b\nc foo d\n"))
       (execute-kbd-macro (kbd "U U"))
       (should (equal (buffer-string) "a X b\nc X d\n")))))
@@ -2937,7 +2939,7 @@ compared by their text, not by their size."
   "Text a Backspace deleted just before every place comes back with one undo."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-edge-undo*" "a foo b\nc foo d\ne foo f\n"
-        "v G f i DEL DEL C-g"
+        "v G s i DEL DEL C-g"
       (should (equal (buffer-string) "foo b\nfoo d\nfoo f\n"))
       (execute-kbd-macro (kbd "u"))
       (should (equal (buffer-string) "a foo b\nc foo d\ne foo f\n"))
@@ -2948,7 +2950,7 @@ compared by their text, not by their size."
   "A Backspace at every line-start place joins the lines, and undo parts them."
   (donkey-split-test--on "^"
     (donkey-split-test--keys "*split-join*" "one\ntwo\nthree\nfour\n"
-        "j v j f i DEL C-g"
+        "j v j s i DEL C-g"
       (should (equal (buffer-string) "onetwothree\nfour\n"))
       (execute-kbd-macro (kbd "u"))
       (should (equal (buffer-string) "one\ntwo\nthree\nfour\n")))))
@@ -2956,7 +2958,7 @@ compared by their text, not by their size."
 (ert-deftest donkey-split-ended-by-an-edit-away-keeps-undo-whole ()
   "After an edit away from the places ends the split, undo takes everything back."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-stray-undo*" "a foo b\nc foo d\n" "v G f a X"
+    (donkey-split-test--keys "*split-stray-undo*" "a foo b\nc foo d\n" "v G s a X"
       (local-set-key (kbd "<f9>")
                      (lambda ()
                        (interactive)
@@ -3059,7 +3061,7 @@ compared by their text, not by their size."
   "What was written and what an undo checked are gone from the split's hidden buffers."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-hidden-buffers*" "a foo b\nc foo d\n"
-        "v G f c s3cr3t C-g"
+        "v G s c s3cr3t C-g"
       (should (equal (buffer-string) "a s3cr3t b\nc s3cr3t d\n"))
       (should (equal (with-current-buffer donkey--split-text-buffer
                        (buffer-string))
@@ -3074,7 +3076,7 @@ compared by their text, not by their size."
   "The writing's undo entry refuses a place holding its letters in another case."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-undo-case*" "a foo b\nc foo d\n"
-        "v G f a X C-g"
+        "v G s a X C-g"
       (let ((buffer-undo-list t))
         (save-excursion
           (goto-char (point-max))
@@ -3088,7 +3090,7 @@ compared by their text, not by their size."
   "The writing's undo entry changes nothing where a place no longer holds what it wrote."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-undo-refuses*" "a foo b\nc foo d\n"
-        "v G f a X C-g"
+        "v G s a X C-g"
       (let ((buffer-undo-list t))
         (save-excursion
           (goto-char (point-max))
@@ -3101,7 +3103,7 @@ compared by their text, not by their size."
   "After a place turned read-only ended the split, undo takes the writing back."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-late-ro-undo*" "a foo b\nc foo d\ne foo f\n"
-        "v G f a"
+        "v G s a"
       (donkey-split-test--read-only-last)
       (execute-kbd-macro (kbd "X"))
       (should (null donkey--split-phase))
@@ -3117,7 +3119,7 @@ compared by their text, not by their size."
    (donkey-split-test--with-no-key-waiting
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-behind*"
-          (donkey-split-test--numbered-lines 1000) "v G f a X"
+          (donkey-split-test--numbered-lines 1000) "v G s a X"
         (should donkey--split-behind)
         (should donkey--split-sweep-timer)
         ;; The cursor's own line is in view whatever the frame.
@@ -3142,7 +3144,7 @@ compared by their text, not by their size."
   (let ((donkey--split-eager-places 3))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-key-waits*"
-          (donkey-split-test--numbered-lines 1000) "v G f a X"
+          (donkey-split-test--numbered-lines 1000) "v G s a X"
         (let ((behind (length donkey--split-behind)))
           (cl-letf (((symbol-function 'input-pending-p) (lambda (&rest _) t)))
             (donkey--split-sweep-run (current-buffer)))
@@ -3159,7 +3161,7 @@ compared by their text, not by their size."
    (donkey-split-test--with-no-key-waiting
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-view*"
-          (donkey-split-test--numbered-lines 1000) "v G f a X"
+          (donkey-split-test--numbered-lines 1000) "v G s a X"
         (local-set-key (kbd "<f9>") #'ignore)
         (set-window-start (selected-window)
                           (save-excursion
@@ -3176,7 +3178,7 @@ compared by their text, not by their size."
    (donkey-split-test--with-no-key-waiting
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-timer-end*"
-          (donkey-split-test--numbered-lines 1000) "v G f a X"
+          (donkey-split-test--numbered-lines 1000) "v G s a X"
         (let ((timer donkey--split-sweep-timer))
           (should timer)
           (execute-kbd-macro (kbd "C-g"))
@@ -3185,7 +3187,7 @@ compared by their text, not by their size."
           (should (equal (donkey-split-test--last-line) "fooX 1000")))))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-timer-kill*"
-          (donkey-split-test--numbered-lines 1000) "v G f a X"
+          (donkey-split-test--numbered-lines 1000) "v G s a X"
         (let ((timer donkey--split-sweep-timer))
           (should timer)
           (kill-buffer (current-buffer))
@@ -3237,7 +3239,7 @@ compared by their text, not by their size."
       (undo-boundary)
       (save-excursion (goto-char (point-max)) (insert "Z"))
       (undo-boundary)
-      (execute-kbd-macro (kbd "v G f a X Y C-u 2 C-/"))
+      (execute-kbd-macro (kbd "v G s a X Y C-u 2 C-/"))
       (should (equal (buffer-string) "a foo b\nc foo d\n"))))
   (donkey-split-test--keys "*cursors-undo-two*" donkey-split-test--column ""
     (undo-boundary)
@@ -3309,7 +3311,7 @@ compared by their text, not by their size."
   "An edit made by a command that takes point out of the places is copied and undone."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-undo-uncopied*" "a foo b\nc foo d\n"
-        "v G f a X"
+        "v G s a X"
       (donkey-split-test--bind-f9 (lambda ()
                                     (interactive)
                                     (insert "Q")
@@ -3324,7 +3326,7 @@ compared by their text, not by their size."
   "A command that leaves the places with an edge edit unlike the others says so."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-leave-unlike*" "a foo bb\nc foo dd\n"
-        "v G f a X"
+        "v G s a X"
       (donkey-split-test--bind-f9 (lambda ()
                                     (interactive)
                                     (delete-char 2)
@@ -3375,7 +3377,7 @@ compared by their text, not by their size."
     (donkey-test-keys--harness "*split-ret-short*" #'text-mode ()
         "x   x\n" ""
       (electric-indent-local-mode -1)
-      (execute-kbd-macro (kbd "f a RET"))
+      (execute-kbd-macro (kbd "s a RET"))
       (should (eq donkey--split-phase 'edit))
       (should (= (length donkey--split-places) 2))
       (should-not (donkey--split-touching-p)))))
@@ -3450,7 +3452,7 @@ compared by their text, not by their size."
   "Deleting fifty places records one entry, and undo puts every one back."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-d-entry*"
-        (donkey-split-test--numbered-lines 50) "v G f d"
+        (donkey-split-test--numbered-lines 50) "v G s d"
       (should (= 1 (donkey-split-test--split-entries)))
       (should (< (length buffer-undo-list) 8))
       (should (equal (donkey-split-test--last-line) " 50"))
@@ -3465,7 +3467,7 @@ compared by their text, not by their size."
   "Deleting places that differ is one entry too, and undo gives each its own."
   (donkey-split-test--on "[0-9]+"
     (donkey-split-test--keys "*split-d-differ*" "a 1 b\nc 22 d\ne 333 f\n"
-        "v G f d"
+        "v G s d"
       (should (equal (buffer-string) "a  b\nc  d\ne  f\n"))
       (should (= 1 (donkey-split-test--split-entries)))
       (execute-kbd-macro (kbd "u"))
@@ -3475,7 +3477,7 @@ compared by their text, not by their size."
   "After c, the emptying and the writing are one entry each."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-c-entry*"
-        (donkey-split-test--numbered-lines 50) "v G f c X C-g"
+        (donkey-split-test--numbered-lines 50) "v G s c X C-g"
       (should (= 2 (donkey-split-test--split-entries)))
       (should (< (length buffer-undo-list) 10))
       (execute-kbd-macro (kbd "u u"))
@@ -3487,7 +3489,7 @@ compared by their text, not by their size."
   "Each wrap is one entry, taken back one pair at a time."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-wrap-entry*" "a foo b\nc foo d\n"
-        "v G f ( [ C-g"
+        "v G s ( [ C-g"
       (should (equal (buffer-string) "a ([foo]) b\nc ([foo]) d\n"))
       (should (= 2 (donkey-split-test--split-entries)))
       (execute-kbd-macro (kbd "u"))
@@ -3500,7 +3502,7 @@ compared by their text, not by their size."
       (should (equal (buffer-string) "a ([foo]) b\nc ([foo]) d\n"))))
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-unwrap-entry*" "a foo b\nc foo d\n"
-        "v G f ( ( C-g"
+        "v G s ( ( C-g"
       (should (equal (buffer-string) "a foo b\nc foo d\n"))
       (should (= 2 (donkey-split-test--split-entries)))
       (execute-kbd-macro (kbd "u"))
@@ -3512,7 +3514,7 @@ compared by their text, not by their size."
   "A wrap over fifty places records the opener and the closer, not a hundred strings."
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-wrap-size*"
-        (donkey-split-test--numbered-lines 50) "v G f ("
+        (donkey-split-test--numbered-lines 50) "v G s ("
       (let ((entry (seq-find (lambda (entry)
                                (and (eq (car-safe entry) 'apply)
                                     (eq (nth 4 entry) #'donkey--split-put-back)))
@@ -3528,7 +3530,7 @@ compared by their text, not by their size."
 (ert-deftest donkey-split-wraps-empty-places-and-takes-the-pair-off-again ()
   "An empty place is wrapped opener first, and the pair comes off whole."
   (donkey-split-test--on "$"
-    (donkey-split-test--keys "*split-wrap-empty*" "ab\ncd\n" "v G f ( ("
+    (donkey-split-test--keys "*split-wrap-empty*" "ab\ncd\n" "v G s ( ("
       (should (equal (buffer-string) "ab\ncd\n"))
       (execute-kbd-macro (kbd "("))
       (should (equal (buffer-string) "ab()\ncd()\n"))
@@ -3587,7 +3589,7 @@ from the bottom up, every line was parsed from far back."
 (ert-deftest donkey-split-a-place-answers-for-its-face-and-its-mark ()
   "A place carries the split's face and its mark through its category."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-category*" "a foo b\nc foo d\n" "v G f"
+    (donkey-split-test--keys "*split-category*" "a foo b\nc foo d\n" "v G s"
       (dolist (place donkey--split-places)
         (should (eq (overlay-get place 'face) 'donkey-split-face))
         (should (overlay-get place 'donkey-split)))))
@@ -3630,14 +3632,14 @@ from the bottom up, every line was parsed from far back."
 (ert-deftest donkey-split-i-asks-every-place-only-where-some-text-is-read-only ()
   "A buffer with no read-only text opens Insert state without asking each place."
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-i-fast*" "a foo b\nc foo d\n" "v G f"
+    (donkey-split-test--keys "*split-i-fast*" "a foo b\nc foo d\n" "v G s"
       (let ((asked 0))
         (cl-letf (((symbol-function 'donkey--split-writable-p)
                    (lambda (&rest _) (setq asked (1+ asked)) t)))
           (execute-kbd-macro (kbd "i")))
         (should (= asked 0)))))
   (donkey-split-test--on "foo"
-    (donkey-split-test--keys "*split-i-asks*" "a foo b\nc foo d\n" "v G f"
+    (donkey-split-test--keys "*split-i-asks*" "a foo b\nc foo d\n" "v G s"
       (let ((inhibit-read-only t))
         (put-text-property 1 2 'read-only t))
       (let ((asked 0))
@@ -3729,11 +3731,11 @@ the bottom up every line is parsed from far back."
         (undo-strong-limit 1200))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-undo-limit*"
-          (donkey-split-test--numbered-lines 50) "v G f ( ["
+          (donkey-split-test--numbered-lines 50) "v G s ( ["
         (should (= 1 (donkey-split-test--split-entries))))))
   (donkey-split-test--on "foo"
     (donkey-split-test--keys "*split-undo-limit-off*"
-        (donkey-split-test--numbered-lines 50) "v G f ( ["
+        (donkey-split-test--numbered-lines 50) "v G s ( ["
       (should (= 2 (donkey-split-test--split-entries))))))
 
 (ert-deftest donkey-split-an-undo-keeps-to-undo-limit-by-what-it-holds ()
@@ -3744,7 +3746,7 @@ Undone, the entry stays redoable."
         (undo-strong-limit 1200))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-undo-limit-redo*"
-          (donkey-split-test--numbered-lines 50) "v G f ( C-g u"
+          (donkey-split-test--numbered-lines 50) "v G s ( C-g u"
         (should (= 1 (donkey-split-test--split-entries)))
         (should (string-prefix-p "foo 1\n" (buffer-string)))
         (execute-kbd-macro (kbd "U"))
@@ -3756,7 +3758,7 @@ Undone, the entry stays redoable."
         (said nil))
     (donkey-split-test--on "foo"
       (donkey-split-test--keys "*split-outer-limit*"
-          (donkey-split-test--numbered-lines 50) "v G f"
+          (donkey-split-test--numbered-lines 50) "v G s"
         (cl-letf (((symbol-function 'message)
                    (lambda (fmt &rest args)
                      (when fmt (push (apply #'format fmt args) said))
@@ -3777,5 +3779,154 @@ Undone, the entry stays redoable."
     (should-not (donkey--split-cursors-allowed-p 10001))))
 
 (provide 'donkey-split-test)
+
+;;; ---------------------------------------------------------------------------
+;;; Jumping to a match
+;;; ---------------------------------------------------------------------------
+
+(defun donkey-split-test--jump (text regexp keys)
+  "Press KEYS over TEXT, answering REGEXP, and return what is left.
+
+A list: point, the region as (BEG . END) or nil, and the cursors."
+  (let (result)
+    (donkey-split-test--on regexp
+      (donkey-split-test--keys "*jump*" text keys
+        (setq result (list (point)
+                           (and mark-active
+                                (cons (region-beginning) (region-end)))
+                           (and donkey--split-cursors
+                                (donkey-split-test--cursors))))
+        (should (equal (buffer-string) text))))
+    result))
+
+(ert-deftest donkey-jump-goes-to-the-next-match-and-round ()
+  "A jump lands on a match's start, by the count, and goes round the line."
+  (dolist (case '(("f" 4) ("f f" 10) ("f f f" 14) ("f f f f" 4)
+                  ("C-u 3 f" 14) ("C-u f" 4) ("C-u 0 f" 4) ("C-u 5 f" nil)
+                  ("C-u - 1 f" 14) ("f f C-u - 1 f" 4) ("g l f" 4)))
+    (if (cadr case)
+        (should (equal (list (car case)
+                             (donkey-split-test--jump
+                              "a banxna and an b\nan\n" "an" (car case)))
+                       (list (car case) (list (cadr case) nil nil))))
+      (should-error (donkey-split-test--jump
+                     "a banxna and an b\nan\n" "an" (car case))
+                    :type 'user-error))))
+
+(ert-deftest donkey-jump-finds-the-matches-a-split-would-hold ()
+  "From inside a match the next one is found, not the rest of that match."
+  (should (equal (donkey-split-test--jump "123 456\n" "[0-9]+" "l f")
+                 '(5 nil nil)))
+  (should (equal (donkey-split-test--jump "Ab ab\n" "Ab" "l l f")
+                 '(1 nil nil))))
+
+(ert-deftest donkey-jump-looks-in-what-is-selected-and-goes-on-there ()
+  "A selection, a block and a bank are the scope, and stay it."
+  (dolist (case '(("m p f" 3) ("m p f f" 7) ("m p f f f" 3)
+                  ("m v j l l f" 3) ("m v j l l f f" 7)
+                  ("j V m l f" 7) ("m p f h f" 3)))
+    (should (equal (list (car case)
+                         (donkey-split-test--jump "a x\nb x\n" "x" (car case)))
+                   (list (car case) (list (cadr case) nil nil))))))
+
+(ert-deftest donkey-jump-leaves-the-bank-standing ()
+  "A jump in banked lines spends nothing."
+  (donkey-split-test--on "x"
+    (donkey-split-test--keys "*jump-bank*" "a x\nb x\n" "V m l f"
+      (should (donkey--banked-selection-p)))))
+
+(ert-deftest donkey-jump-grows-a-selection-being-made ()
+  "After `v' or `V' a jump is a motion on the line, the selection following."
+  (should (equal (donkey-split-test--jump "a x x\nx\n" "x" "v f")
+                 '(3 (1 . 3) nil)))
+  (should (equal (donkey-split-test--jump "a x x\nx\n" "x" "v f f")
+                 '(5 (1 . 5) nil)))
+  (should (equal (donkey-split-test--jump "a x x\nx\n" "x" "V f")
+                 '(3 (1 . 3) nil)))
+  (should (equal (donkey-split-test--jump "a b\nc x\n" "%x" "v f")
+                 '(7 (1 . 7) nil))))
+
+(ert-deftest donkey-jump-with-a-percent-first-looks-in-the-whole-buffer ()
+  "A regexp typed with % in front is looked for past the line."
+  (should (equal (donkey-split-test--jump "a\nb x\n" "%x" "f") '(5 nil nil))))
+
+(ert-deftest donkey-jump-with-no-match-moves-nothing ()
+  "Where nothing matches the jump signals, and the selection stays."
+  (donkey-split-test--on "q"
+    (donkey-split-test--keys "*jump-none*" "a x\n" "m w"
+      (should-error (execute-kbd-macro (kbd "f")) :type 'user-error)
+      (should mark-active))))
+
+(ert-deftest donkey-jump-passes-over-hidden-matches ()
+  "A match in folded text is not jumped to."
+  (donkey-split-test--on "%foo"
+    (donkey-split-test--keys "*jump-hidden*" donkey-split-test--folded "f f f"
+      (should (= (line-number-at-pos) 5)))))
+
+(ert-deftest donkey-jump-moves-every-cursor-and-drops-one-with-no-match ()
+  "Each cursor jumps on its own line; one without a match goes."
+  (should (equal (nth 2 (donkey-split-test--jump "ax\nbbx\nx\n" "x" "t t f"))
+                 '(2 6 8)))
+  (should (equal (nth 2 (donkey-split-test--jump "ax\nbb\nx\n" "x" "t t f"))
+                 '(2 7)))
+  (should (equal (donkey-split-test--jump "aa\nbx\n" "x" "t f")
+                 '(5 nil (5)))))
+
+(ert-deftest donkey-jump-with-no-match-at-any-cursor-keeps-them-all ()
+  "Nothing matching leaves the cursors and their selections."
+  (donkey-split-test--on "q"
+    (donkey-split-test--keys "*jump-cursors-none*" "ab\ncd\n" "t v l"
+      (should-error (execute-kbd-macro (kbd "f")) :type 'user-error)
+      (should (= (length donkey--split-places) 2))
+      (should donkey--split-cursors-selecting))))
+
+(ert-deftest donkey-jump-grows-the-cursors-selections ()
+  "After `v' at the cursors each selection follows; after `m w' it is the scope."
+  (donkey-split-test--on "x"
+    (donkey-split-test--keys "*jump-cursors-v*" "a x x\nb x x\n" "t v f f d"
+      (should (equal (buffer-string) "x\nx\n")))
+    (donkey-split-test--keys "*jump-cursors-line*" "a x\nb x\n" "t V f"
+      (should (equal (donkey-split-test--cursors) '(3 7)))
+      (should donkey--split-cursors-selecting))
+    (donkey-split-test--keys "*jump-cursors-again*" "axa x\nbxb x\n"
+        "t v C-g m w f f"
+      (should (equal (donkey-split-test--cursors) '(2 8))))
+    (donkey-split-test--keys "*jump-cursors-m*" "axa x\nbxb x\n" "t m w f"
+      (should (equal (donkey-split-test--cursors) '(2 8)))
+      (should-not donkey--split-cursors-selecting)
+      (execute-kbd-macro (kbd "f d"))
+      (should (equal (buffer-string) "aa x\nbb x\n")))))
+
+(ert-deftest donkey-jump-reads-its-regexp-through-the-prompt ()
+  "Typed at a real prompt, from one cursor and from several."
+  (donkey-split-test--keys "*jump-prompt*" "a fig\nb fig\n" "f f i g RET d"
+    (should (equal (buffer-string) "a ig\nb fig\n")))
+  (donkey-split-test--keys "*jump-prompt-cursors*" "a fig\nb fig\n"
+      "t f f i g RET d"
+    (should (equal (buffer-string) "a ig\nb ig\n"))))
+
+(ert-deftest donkey-jump-starts-over-after-a-change-or-a-new-selection ()
+  "The text a selection was in is let go of once something else happens."
+  (donkey-split-test--on "x"
+    (donkey-split-test--keys "*jump-changed*" "a x\nb x\n" "m p f d i x C-g h f"
+      (should (= (point) 3)))
+    (donkey-split-test--keys "*jump-narrowed*" "a x\nb x\n" "m p f"
+      (narrow-to-region (point-min) 4)
+      (execute-kbd-macro (kbd "f"))
+      (should (= (point) 3)))))
+
+(ert-deftest donkey-jump-in-the-whole-buffer-is-refused-at-the-cursors ()
+  "A cursor never leaves its line, so % in front is refused and they stay."
+  (donkey-split-test--on "%x"
+    (donkey-split-test--keys "*jump-cursors-whole*" "a x\nb x\n" "t"
+      (should-error (execute-kbd-macro (kbd "f")) :type 'user-error)
+      (should (equal (donkey-split-test--cursors) '(1 5))))))
+
+(ert-deftest donkey-split-search-stops-at-the-match-asked-for ()
+  "With AFTER and COUNT the search reads no further than it needs."
+  (with-temp-buffer
+    (insert "x x x x x")
+    (should (equal (donkey--split-search "x" '((1 . 10)) 3 1)
+                   '((1 . 2) (3 . 4) (5 . 6))))))
 
 ;;; donkey-split-test.el ends here

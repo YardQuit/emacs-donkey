@@ -60,9 +60,9 @@
 ;; word, a sentence, what a pair of delimiters holds, a rectangle --
 ;; and `M' to grow a selection a key at a time; `d', `c', `y' and `p'
 ;; on whatever is selected; a delimiter typed over a selection to wrap
-;; it, and the same key again to take the pair off; `f' to hold every
-;; match of a regexp in the selection and type, change, delete or wrap
-;; at all of them at once; `t' to put a cursor on the line below, with
+;; it, and the same key again to take the pair off; `f' to jump to the
+;; next match of a regexp; `s' to hold every match in the selection and
+;; type, change, delete or wrap at all of them at once; `t' to put a cursor on the line below, with
 ;; the motions, selections and edits then running at every cursor; `u'
 ;; and `U' to undo and redo.  `?' lists every binding, and `M-x
 ;; donkey-tutor' teaches the keys in a buffer you can practice in.
@@ -3740,7 +3740,7 @@ the session's motions by `donkey--show-selection-hint'.")
     next-line previous-line forward-char backward-char
     forward-word backward-word forward-sexp backward-sexp
     beginning-of-line move-end-of-line
-    beginning-of-buffer end-of-buffer
+    beginning-of-buffer end-of-buffer donkey-jump-to-match
     rectangle-forward-char rectangle-backward-char
     rectangle-right-char rectangle-left-char
     rectangle-next-line rectangle-previous-line
@@ -7227,6 +7227,14 @@ keystroke cost as much as the cursors squared.")
 Found once by `donkey--split-cursors-settle' for the reminder, rather
 than by a walk of every cursor at every key.")
 
+(defvar-local donkey--split-cursors-growing nil
+  "Non-nil while the cursors hold a selection being made with \\`v' or \\`V'.
+
+Set where `donkey-split-cursors-select' or
+`donkey-split-cursors-select-lines' starts one, and cleared once no
+cursor is selecting.  \\[donkey-jump-to-match] then moves as a motion
+does, each selection following its cursor.")
+
 (defvar-local donkey--split-run-history nil
   "The steps of the cursors\\=' run, newest first, for \\[undo] to take back.
 
@@ -7510,8 +7518,11 @@ hidden, and the end of the heading line folding it is not; see
           (setq pos (next-single-char-property-change pos 'invisible nil end))))
       hidden)))
 
-(defun donkey--split-search (regexp ranges)
+(defun donkey--split-search (regexp ranges &optional after count)
   "Return every REGEXP match inside RANGES as (BEG . END), in buffer order.
+
+With AFTER, a position, the search stops once COUNT of the matches found
+begin after it.
 
 RANGES is a list of (BEG . END) in buffer order, as
 `donkey--split-bounds' returns them.  Case is ignored as
@@ -7524,6 +7535,7 @@ counts those left out; see `donkey--split-hidden-p'."
                               (isearch-no-upper-case-p regexp t)
                             case-fold-search))
         (spans nil)
+        (wanted (and after count))
         ;; Most text hides nothing: asked once for the whole search, so
         ;; a search over every line asks nothing more of each match.
         (hiding (and ranges
@@ -7539,6 +7551,7 @@ counts those left out; see `donkey--split-hidden-p'."
         (goto-char (car range))
         (let ((done nil))
           (while (and (not done)
+                      (not (eql wanted 0))
                       (re-search-forward regexp (cdr range) t))
             (cond
              ((and (eobp) (bolp)
@@ -7548,7 +7561,9 @@ counts those left out; see `donkey--split-hidden-p'."
                    (donkey--split-hidden-p (match-beginning 0) (match-end 0)))
               (setq donkey--split-hidden (1+ donkey--split-hidden)))
              (t
-              (push (cons (match-beginning 0) (match-end 0)) spans)))
+              (push (cons (match-beginning 0) (match-end 0)) spans)
+              (when (and wanted (> (match-beginning 0) after))
+                (setq wanted (1- wanted)))))
             ;; A zero-width match has to be stepped over or the search
             ;; never advances, and stepping past this range would leave
             ;; point on the wrong side of the bound `re-search-forward'
@@ -7628,7 +7643,7 @@ adjust, . again, u U step, M or C-g ends"
               (donkey--split-places-phrase n)))
      (donkey--split-cursors
       (format "Split: %s%s -- %s add, DEL drop, = line up, v V m M select, \
-i a I A o O c d y p D, f find, C-g"
+i a I A o O c d y p D, f jump, s split, C-g"
               (donkey--split-places-phrase n)
               (if donkey--split-cursors-selecting " selecting" "")
               (substitute-command-keys
@@ -8951,7 +8966,8 @@ undo entry puts it back.  A place stops a character short of the next."
     donkey--split-changes donkey--split-hidden-count
     donkey--split-cursors donkey--split-cursor-order
     donkey--split-column donkey--split-cursor-marks
-    donkey--split-cursors-selecting donkey--split-run-history
+    donkey--split-cursors-selecting donkey--split-cursors-growing
+    donkey--split-run-history
     donkey--split-run-redo donkey--split-running donkey--split-repeat
     donkey--split-count)
   "Every buffer-local variable a split keeps its state in.
@@ -9535,7 +9551,8 @@ it."
       (and (eq (current-buffer) donkey--split-buffer)
            (or (memq this-command donkey--split-commands)
                (and donkey--split-cursors
-                    (memq this-command '(donkey-split donkey-split-add-cursor
+                    (memq this-command '(donkey-split donkey-jump-to-match
+                                         donkey-split-add-cursor
                                          donkey-split-add-cursor-above)))
                (null this-command)
                (memq this-command donkey--split-inert-commands)
@@ -9567,6 +9584,16 @@ ends the split."
                            (lambda ()
                              (unless donkey--split-keeping
                                (donkey--split-dissolve))))))
+
+(defun donkey--split-read-regexp (prompt)
+  "Read a regexp with PROMPT, and return it as (REGEXP . WHOLE).
+
+WHOLE is non-nil where it was typed with `%' in front, which asks for
+the whole buffer and is not part of REGEXP."
+  (let ((regexp (read-regexp prompt)))
+    (if (string-prefix-p "%" regexp)
+        (cons (substring regexp 1) t)
+      (cons regexp nil))))
 
 (defun donkey-split (regexp &optional wide whole)
   "Hold every REGEXP match in the selection, then wait for a verb.
@@ -9617,12 +9644,11 @@ first; \\`C-g' waits for the last of them, and so does saving the
 buffer.  Once the split has ended its writing is one undo entry,
 whatever the number of matches; see `donkey--split-close-edit'.
 
-Bound to \\`f' in Normal state."
+Bound to \\`s' in Normal state."
   (interactive
-   (let ((regexp (read-regexp "Split on regexp: ")))
-     (if (string-prefix-p "%" regexp)
-         (list (substring regexp 1) current-prefix-arg t)
-       (list regexp current-prefix-arg nil))))
+   (pcase-let ((`(,regexp . ,whole)
+                (donkey--split-read-regexp "Split on regexp: ")))
+     (list regexp current-prefix-arg whole)))
   (when (string-empty-p regexp)
     (user-error "Nothing to split on"))
   (let* ((map (donkey--split-chooser-map))
@@ -9709,7 +9735,8 @@ the split and does its ordinary job, except the ones
     (donkey-wrap-region . donkey-split-wrap-key)
     (donkey-split-add-cursor . donkey-split-add-cursor)
     (donkey-split-add-cursor-above . donkey-split-add-cursor-above)
-    (donkey-split . donkey-split))
+    (donkey-split . donkey-split)
+    (donkey-jump-to-match . donkey-jump-to-match))
   "Each Normal state command a split of cursors answers, and what answers it.
 
 A pair (COMMAND . VERB): on the keys Normal state has COMMAND on, a
@@ -10033,6 +10060,8 @@ no two cursors ever share one.  Point goes to the real cursor."
         donkey--split-cursors-selecting
         (and (seq-some #'donkey--split-cursor-selecting-p donkey--split-places)
              t))
+  (unless donkey--split-cursors-selecting
+    (setq donkey--split-cursors-growing nil))
   (donkey--split-draw-cursors))
 
 (defun donkey--split-cursors-in-order ()
@@ -10807,6 +10836,7 @@ selection from there."
   (dolist (place donkey--split-places)
     (let ((cursor (donkey--split-cursor place)))
       (donkey--split-cursor-set place cursor cursor nil nil)))
+  (setq donkey--split-cursors-growing t)
   (donkey--split-cursors-settle))
 
 (defun donkey-split-cursors-select-lines ()
@@ -10820,6 +10850,7 @@ The split\\='s `donkey-visual-line-toggle'."
     (dolist (place donkey--split-places)
       (donkey--split-cursor-set place (donkey--split-cursor place)
                                 nil (not all) nil)))
+  (setq donkey--split-cursors-growing t)
   (donkey--split-cursors-settle))
 
 (defun donkey--split-cursors-deselect ()
@@ -11340,6 +11371,187 @@ the number of cursors."
         (kill-new (donkey--split-cursors-kill-text texts))
         (setq donkey--split-did 'deleted)
         (donkey--split-cursors-deselect)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Jump to a Match
+;;; ---------------------------------------------------------------------------
+
+(defvar-local donkey--jump-state nil
+  "What the last jump that let go of a selection looked in, or nil.
+
+A list (KEY . TARGETS): KEY is what `donkey--jump-key' answered once the
+jump was made and TARGETS what `donkey--jump-targets' gave, each FROM
+where the jump went.  It lets the next \\[donkey-jump-to-match] go on in
+the same text, the selection being gone.")
+
+(defun donkey--jump-key ()
+  "Return what has to stay the same for a jump to go on from the last one.
+
+The text, the narrowing, the banked lines, and that nothing is selected:
+nil where something is."
+  (unless (if (donkey--split-cursors-live-p)
+              donkey--split-cursors-selecting
+            mark-active)
+    (list (buffer-chars-modified-tick) (point-min) (point-max)
+          (donkey--banked-selection-p) (donkey--split-cursors-live-p))))
+
+(defun donkey--jump-growing-p ()
+  "Return non-nil while the selection is one being made with \\`v' or \\`V'."
+  (if (donkey--split-cursors-live-p)
+      donkey--split-cursors-growing
+    (and mark-active
+         (not (bound-and-true-p rectangle-mark-mode))
+         (or donkey--linear-selection-active
+             (donkey--visual-line-session-active-p)))))
+
+(defun donkey--jump-targets (whole)
+  "Return where a jump looks, as a list of (FROM . RANGES).
+
+One for each cursor of a split of cursors, in order, or one for point.
+FROM is where the cursor is and RANGES the (BEG . END) ranges its match
+is looked for in: the last jump\\='s where `donkey--jump-state' still
+stands; its line while a selection is being made, or at a cursor
+selecting nothing; a cursor\\='s own selection; and otherwise what
+`donkey--split-bounds' answers.  WHOLE non-nil is the whole buffer for
+point; a cursor never leaves its line."
+  (let ((cursors (and (donkey--split-cursors-live-p) donkey--split-places))
+        (state donkey--jump-state)
+        (growing (donkey--jump-growing-p))
+        (donkey--split-whole whole)
+        (donkey--split-wide nil)
+        (donkey--split-banked nil))
+    (cond
+     ((and state (not whole)
+           (equal (car state) (donkey--jump-key))
+           (equal (mapcar #'car (cdr state))
+                  (if cursors (mapcar #'donkey--split-cursor cursors)
+                    (list (point)))))
+      (cdr state))
+     (cursors
+      (mapcar (lambda (place)
+                (list (donkey--split-cursor place)
+                      (if (and (donkey--split-cursor-selecting-p place)
+                               (not growing))
+                          (cons (overlay-start place) (overlay-end place))
+                        (donkey--split-cursor-line place))))
+              cursors))
+     ((and growing (not whole))
+      (list (list (point) (cons (line-beginning-position)
+                                (line-end-position)))))
+     (t (list (cons (point) (donkey--split-bounds)))))))
+
+(defun donkey--jump-find (regexp target count)
+  "Return where the COUNTth match of REGEXP from TARGET begins, or nil.
+
+TARGET is (FROM . RANGES), as `donkey--jump-targets' gives it.  The
+matches after FROM come first, then those from the start of RANGES; a
+negative COUNT takes them the other way."
+  (pcase-let* ((`(,from . ,ranges) target)
+               (back (< count 0))
+               (starts (mapcar #'car
+                               (if back
+                                   (donkey--split-search regexp ranges)
+                                 (donkey--split-search regexp ranges
+                                                       from count))))
+               (later (seq-drop-while (lambda (start)
+                                        (if back (< start from)
+                                          (<= start from)))
+                                      starts))
+               (round (append later (butlast starts (length later)))))
+    (nth (1- (abs count)) (if back (nreverse round) round))))
+
+(defun donkey--jump-cursors (found)
+  "Move each cursor of the split to its position in FOUND, or drop it.
+
+FOUND has a position or nil for each cursor, in order.  The selections
+follow while they are being made; otherwise every cursor lets go of
+its own."
+  (let ((growing (donkey--jump-growing-p))
+        (kept nil))
+    (cl-mapc (lambda (place pos)
+               (if (not pos)
+                   (progn
+                     (donkey--split-cursor-release place)
+                     (delete-overlay place))
+                 (pcase-let ((`(,_ ,_ ,anchor ,line ,memory)
+                              (donkey--split-cursor-state place)))
+                   (donkey--split-cursor-set place pos
+                                             (and growing anchor)
+                                             (and growing line)
+                                             (and growing memory)))
+                 (push place kept)))
+             donkey--split-places found)
+    (setq donkey--split-places (nreverse kept))
+    (donkey--split-cursors-settle)))
+
+(defun donkey-jump-to-match (regexp &optional count whole)
+  "Move to the start of the next match of REGEXP, selecting nothing.
+
+It looks in what \\[donkey-split] would search: the selection, the inside
+of a rectangle\\='s block, the banked lines, which stay banked, or with
+none of them the current line.  Past the last match there it goes round
+to the first.  A selection is let go of as the cursor jumps, and the
+next press goes on in the same text for as long as nothing is changed
+or selected and the cursor is not moved.
+
+COUNT goes to the match that many on, and a negative COUNT goes
+backward.  Interactively it is the numeric prefix argument, where
+\\[universal-argument] alone is no count.
+
+While a selection is being made with \\[donkey-set-mark] or \\[donkey-visual-line-toggle], this is a
+motion like the others: it looks on the current line, and the selection
+follows.
+
+With WHOLE non-nil the whole buffer is searched, as far as a narrowing
+leaves it.  Interactively a regexp typed with `%' in front is WHOLE, as
+\\[donkey-split] reads it.
+
+From a split of cursors, made with \\[donkey-split-add-cursor], every cursor moves to the
+next match in its own selection, or on its own line.  A cursor with
+none is dropped, so the next key acts only where there was a match, and
+the reminder counts the cursors left; with none at any cursor, they all
+stay.  WHOLE is refused there, since a cursor never leaves its line.
+
+A match is one \\[donkey-split] would hold: case is ignored when REGEXP has no
+capital letter, and a match hidden from view is passed over.  Where
+there is no match nothing moves, and the selection stays.
+
+Bound to \\`f' in Normal state."
+  (interactive
+   (pcase-let ((`(,regexp . ,whole)
+                (donkey--split-read-regexp "Jump to regexp: ")))
+     (list regexp
+           (and current-prefix-arg (not (consp current-prefix-arg))
+                (prefix-numeric-value current-prefix-arg))
+           whole)))
+  (when (string-empty-p regexp)
+    (user-error "Nothing to jump to"))
+  (let ((cursors (donkey--split-cursors-live-p))
+        (count (if (memq count '(nil 0)) 1 count)))
+    (when (and cursors whole)
+      (user-error "A cursor stays on its line -- leave out the %%"))
+    (let* ((growing (donkey--jump-growing-p))
+           (targets (donkey--jump-targets whole))
+           (found (mapcar (lambda (target)
+                            (donkey--jump-find regexp target count))
+                          targets)))
+      (unless (seq-some #'identity found)
+        (user-error "%s %s" (if (= (abs count) 1)
+                                "Nothing matched"
+                              (format "Fewer than %d matches of" (abs count)))
+                    regexp))
+      (cond
+       (cursors (donkey--jump-cursors found))
+       (t
+        (unless growing
+          (donkey--split-let-go-of-selection))
+        (goto-char (car found))))
+      (setq donkey--jump-state
+            (and (not growing) (not whole)
+                 (cons (donkey--jump-key)
+                       (cl-loop for pos in found
+                                for (_ . ranges) in targets
+                                when pos collect (cons pos ranges))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Banked Line Selection
@@ -12688,6 +12900,17 @@ Bigger jumps:
 
 >> Press \\[beginning-of-buffer] to jump to the top of this buffer, then come back here.
 
+\\[donkey-jump-to-match] asks for a regexp and goes to the next match on the line,
+round to the first when there is none after the cursor.
+
+>> Put the cursor at the start of the line below, press \\[donkey-jump-to-match], type an
+   and \\`RET'.  You are on the an of banana.  Do it again for the next one.
+
+   ----> a banana and an apple
+
+While \\`v' is selecting it selects up to the match, and in text you
+selected another way it looks there instead of on the line.
+
 Big jumps are easy to get wrong, so they are cheap to undo.  \\[donkey-jump-back]
 returns to where you were before the last one -- reach for \\`g l' to get to
 the end of the LINE, slip and hit \\`g e' instead, and you are at the end of
@@ -14004,7 +14227,8 @@ are prefixes on a key of their own.")
 ;; Search/Replace (Multi-key)
 (keymap-set donkey-normal-mode-map "r r" #'replace-regexp)
 (keymap-set donkey-normal-mode-map "r q" #'query-replace)
-(keymap-set donkey-normal-mode-map "f" #'donkey-split)
+(keymap-set donkey-normal-mode-map "f" #'donkey-jump-to-match)
+(keymap-set donkey-normal-mode-map "s" #'donkey-split)
 (keymap-set donkey-normal-mode-map "t" #'donkey-split-add-cursor)
 (keymap-set donkey-normal-mode-map "T" #'donkey-split-add-cursor-above)
 

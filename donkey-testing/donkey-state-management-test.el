@@ -4064,8 +4064,8 @@ and so does a prefix a reader adds to `donkey-normal-mode-map'."
   (donkey-prefix-quit-test--in-normal
     ;; DONKEY's own, including the leader and a reader's addition
     (let ((donkey-normal-mode-map (copy-keymap donkey-normal-mode-map)))
-      (keymap-set donkey-normal-mode-map "s d" #'ignore)
-      (dolist (prefix '("m" "g" "r" "z" "SPC" "s"))
+      (keymap-set donkey-normal-mode-map "e d" #'ignore)
+      (dolist (prefix '("m" "g" "r" "z" "SPC" "e"))
         (let ((this-command nil))
           (cl-letf (((symbol-function 'this-single-command-keys)
                      (lambda () (vconcat (kbd prefix) (vector ?\C-g)))))
