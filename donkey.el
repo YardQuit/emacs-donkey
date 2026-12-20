@@ -9,7 +9,7 @@
 ;; Assisted-by: Claude:claude-fable-5
 ;; Assisted-by: Claude:claude-fable-5-1
 ;; URL: https://github.com/yardquit/emacs-donkey
-;; Version: 1.18.0
+;; Version: 1.19.0
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: convenience
 ;; Homepage: https://github.com/yardquit/emacs-donkey

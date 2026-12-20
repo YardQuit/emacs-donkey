@@ -9,6 +9,58 @@ rather than repeating every commit, so a release that was mostly
 internal work has a short entry even where the diff was large. The
 commits themselves remain the record of why.
 
+* 1.19.0 — 2026-12-20
+
+Split has moved from =f= to =s=, and =f= is a new command that jumps to
+the next match of a regexp: =s= holds every match so you can edit them
+together, =f= goes to one.
+
+*Changed — you will notice these*
+
+- =s= (=donkey-split=) holds every match in the selection, or on the
+  line, and waits for =i=, =a=, =c=, =d=, =w= or a delimiter. It was on
+  =f=, and does what it did there. =s= was a free key before.
+- =f= (=donkey-jump-to-match=) asks for a regexp and goes to the start
+  of the next match, selecting nothing. Where =f foo RET= used to hold
+  every =foo= on the line, it now moves the cursor to the next one, and
+  an =i=, =a=, =c= or =d= after it acts at the cursor alone.
+
+*New*
+
+- =f= looks on the current line, or in what is selected: a region, the
+  inside of an =m v= block, the banked lines, which stay banked. Past
+  the last match it goes round to the first, and pressed again it goes
+  on in the same text. =C-u 3 f= goes to the third match and a negative
+  count goes backward.
+- =f %foo RET= looks in the whole buffer, as =s %foo RET= does.
+- After =v= or =V=, =f= extends the selection: =v f a RET= selects up
+  to the next =a= on the line.
+- At the cursors of =t=, =f= moves each cursor to the next match on its
+  own line, or in its own selection. A cursor with no match is dropped,
+  so the next key acts only where there was one. =s= there holds the
+  matches on the cursors' lines, as =f= did.
+
+*Under the hood*
+
+- The repository is now at https://github.com/YardQuit/emacs-donkey.
+  GitHub redirects the old address, so existing clones keep working.
+  The package, its file and its commands are still called donkey.
+
+*Upgrading*
+
+Press =s= where you pressed =f=. If your init file puts key sequences
+of its own on =s=, such as =s d=, Emacs now signals "Key sequence s d
+starts with non-prefix key s" and skips what follows in that block.
+Move them to a free key such as =e=, or take =s= back first; Split is
+then without a key until you give it one:
+
+#+begin_src emacs-lisp
+(keymap-unset donkey-normal-mode-map "s" t)
+#+end_src
+
+If you bound =donkey-split= to a key of your own, nothing changes for
+that key. If you had your own command on =f=, it still wins.
+
 * 1.18.0 — 2026-11-20
 
 A periodic check of the code went looking for keys that meet in
