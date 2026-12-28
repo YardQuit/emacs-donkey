@@ -3,11 +3,6 @@
 ;; Copyright (C) 2026 Michael A Jones
 ;; Author: Michael A Jones <yardquit@pm.me>
 ;; Maintainer: Michael A Jones <yardquit@pm.me>
-;; Assisted-by: Lumo:2.0 Max
-;; Assisted-by: Claude:claude-opus-5
-;; Assisted-by: Claude:claude-sonnet-5
-;; Assisted-by: Claude:claude-fable-5
-;; Assisted-by: Claude:claude-fable-5-1
 ;; URL: https://github.com/yardquit/emacs-donkey
 ;; Version: 1.19.0
 ;; Package-Requires: ((emacs "29.1"))
